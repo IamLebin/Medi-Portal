@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\Api\ConsultationController;
+use App\Http\Controllers\Api\PatientController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -20,3 +22,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 Route::post('/chat', [ChatController::class, 'conversation']);
+
+// React App API Routes
+Route::apiResource('consultations', ConsultationController::class);
+Route::apiResource('patients', PatientController::class);

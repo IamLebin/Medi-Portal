@@ -15,3 +15,26 @@ mix.js('resources/js/app.js', 'public/js')
     .postCss('resources/css/app.css', 'public/css', [
         //
     ]);
+
+// React app build using Mix
+mix.react('frontend/src/main.tsx', 'public/js/app.js')
+    .postCss('frontend/src/index.css', 'public/css/app.css', [
+        require('tailwindcss'),
+        require('autoprefixer'),
+    ])
+    .webpackConfig({
+        resolve: {
+            extensions: ['.js', '.jsx', '.ts', '.tsx'],
+        },
+        module: {
+            rules: [
+                {
+                    test: /\.tsx?$/,
+                    loader: 'ts-loader',
+                    exclude: /node_modules/,
+                },
+            ],
+        },
+    })
+    .setPublicPath('public')
+    .version();
