@@ -165,6 +165,13 @@ class ReportController extends Controller
         ]);
     }
 
+    public function patientLog()
+{
+    return view('report-patient-log', [
+        'patients' => $this->patients
+    ]);
+}
+
     public function patientsList()
     {
         return view('patients', ['patients' => $this->patients]);
