@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\ConsultationController;
 |--------------------------------------------------------------------------
 */
 
-// Dashboard
+// Dashboard and Home
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
