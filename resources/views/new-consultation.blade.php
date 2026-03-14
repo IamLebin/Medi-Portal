@@ -20,6 +20,7 @@
 
     <form method="POST" action="{{ route('consultations.store') }}" class="space-y-8">
         @csrf
+        <input type="hidden" name="transcript" id="consultation_transcript" />
 
         <!-- Patient Selection -->
         <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-6">
@@ -43,15 +44,16 @@
                 </svg>
                 <input
                     type="text"
+                    id="patient_search"
                     placeholder="Search patients by name..."
                     class="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none shadow-sm"
                     name="patient_search"
                 />
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div id="patient-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 @foreach($patients ?? [] as $patient)
-                    <label class="relative">
+                    <label class="relative" data-patient-item data-patient-name="{{ strtolower($patient['name']) }}">
                         <input
                             type="radio"
                             name="patient_id"
@@ -73,6 +75,141 @@
                     </label>
                 @endforeach
             </div>
+
+            <div id="patient-search-empty" class="hidden rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-5 py-6 text-center">
+                <p class="text-sm font-medium text-slate-600">No patients found.</p>
+                <button
+                    type="button"
+                    onclick="document.getElementById('add-patient-modal').classList.remove('hidden')"
+                    class="mt-3 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition-all"
+                >
+                    Add New Patient
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)] gap-8">
+            <div class="space-y-6">
+                <div class="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden flex flex-col min-h-[32rem]">
+                    <div class="px-8 py-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-900 tracking-tight">Live Transcript</h3>
+                            <p id="recordingStatusLabel" class="text-sm text-slate-500 mt-1">Ready to record</p>
+                        </div>
+                        <div id="recordingStatusBadge" class="flex items-center gap-2 bg-slate-100 text-slate-600 px-3 py-1.5 rounded-full text-xs font-bold tracking-wide">
+                            <span id="recordingDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                            <span id="recordingStatusText">READY</span>
+                        </div>
+                    </div>
+
+                    <div id="waveformContainer" class="hidden px-8 py-5 bg-indigo-50 border-b border-indigo-100">
+                        <div class="flex items-center gap-3">
+                            <span class="h-2.5 w-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                            <span id="waveformStatus" class="text-sm font-semibold text-indigo-700">Recording</span>
+                        </div>
+                        <div class="mt-5 grid grid-cols-12 gap-1 items-end h-16">
+                            <span class="h-5 rounded-full bg-indigo-500 animate-pulse"></span>
+                            <span class="h-10 rounded-full bg-indigo-500 animate-pulse" style="animation-duration: 1.15s"></span>
+                            <span class="h-7 rounded-full bg-indigo-500 animate-pulse" style="animation-duration: 0.95s"></span>
+                            <span class="h-14 rounded-full bg-indigo-500 animate-pulse" style="animation-duration: 1.3s"></span>
+                            <span class="h-8 rounded-full bg-indigo-500 animate-pulse"></span>
+                            <span class="h-12 rounded-full bg-indigo-500 animate-pulse" style="animation-duration: 1.05s"></span>
+                            <span class="h-6 rounded-full bg-indigo-500 animate-pulse" style="animation-duration: 1.25s"></span>
+                            <span class="h-16 rounded-full bg-indigo-500 animate-pulse" style="animation-duration: 0.9s"></span>
+                            <span class="h-9 rounded-full bg-indigo-500 animate-pulse"></span>
+                            <span class="h-11 rounded-full bg-indigo-500 animate-pulse" style="animation-duration: 1.35s"></span>
+                            <span class="h-7 rounded-full bg-indigo-500 animate-pulse"></span>
+                            <span class="h-13 rounded-full bg-indigo-500 animate-pulse" style="animation-duration: 1.1s"></span>
+                        </div>
+                    </div>
+
+                    <div id="transcriptPanel" class="flex-1 p-8 bg-white overflow-y-auto">
+                        <div id="transcriptPlaceholder" class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-16">
+                            <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a7 7 0 11-14 0m14 0a7 7 0 00-14 0m14 0v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6"></path>
+                            </svg>
+                            <p class="font-medium">Transcript will appear here once recording starts.</p>
+                        </div>
+                    </div>
+
+                    <div id="audioReplayContainer" class="px-8 py-6 border-t border-slate-100 bg-slate-50/70">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Recorded Audio Replay</p>
+                        <audio id="recordedAudioPlayer" controls class="w-full"></audio>
+                        <p id="recorded-audio-meta" class="mt-3 text-xs text-slate-500">No audio available yet.</p>
+                        <a id="download-recording" href="#" class="mt-4 hidden inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-all">Download Recording</a>
+
+                        <label for="audio-upload" class="mt-5 block text-xs font-bold uppercase tracking-wider text-slate-500">Upload Audio File</label>
+                        <input id="audio-upload" type="file" accept="audio/*" class="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" />
+                        <p id="upload-file-name" class="mt-2 text-xs text-slate-500">No file selected.</p>
+                        <p id="upload-transcript-status" class="mt-1 text-xs text-slate-500">Upload transcript: idle</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-900 tracking-tight">Manual Notes</h3>
+                            <p class="text-sm text-slate-500 mt-1">Add or adjust findings while recording continues.</p>
+                        </div>
+                        <button id="syncNotesBtn" type="button" class="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-100">Sync To Doctor Notes</button>
+                    </div>
+                    <textarea id="manualNotesTextarea" class="w-full min-h-[12rem] px-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none" placeholder="Enter your clinical observations, follow-up items, and bedside notes here..."></textarea>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-6 sticky top-8">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xl font-bold text-slate-900 tracking-tight">Quick Vitals</h3>
+                        <span class="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">Live Assist</span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="p-4 bg-indigo-50 rounded-2xl border border-indigo-100">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Blood Pressure</span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Detected</span>
+                            </div>
+                            <div class="text-2xl font-bold text-slate-900"><span id="bp-field">--</span> <span class="text-xs font-semibold text-slate-500">mmHg</span></div>
+                        </div>
+
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Temperature</span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Parsed</span>
+                            </div>
+                            <div class="text-2xl font-bold text-slate-900"><span id="temp-field">--</span> <span class="text-xs font-semibold text-slate-500">°C</span></div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-widest text-slate-500">AI Clinical Highlights</h4>
+                        <div class="p-4 rounded-2xl bg-indigo-50 text-sm text-indigo-900 flex gap-3">
+                            <svg class="w-5 h-5 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            <p id="subjective-box">Key patient statements will appear here while the transcript builds.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-100 text-sm text-slate-700 flex gap-3">
+                            <svg class="w-5 h-5 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z"></path>
+                            </svg>
+                            <p id="plan-box">Suggested plan items or prescribed treatments mentioned in speech will appear here.</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 flex flex-col gap-3 sm:flex-row">
+                        <button id="primaryRecordingBtn" type="button" class="group flex-1 px-5 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 inline-flex items-center justify-center gap-3">
+                            <span id="primaryRecordingIcon" class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 1v11m0 0a3 3 0 003-3V6a3 3 0 10-6 0v3a3 3 0 003 3zm0 0v4m-4 0h8"></path>
+                                </svg>
+                            </span>
+                            <span id="primaryRecordingText">Start Recording</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Clinical Notes -->
@@ -82,10 +219,10 @@
                 <div class="flex items-center gap-2">
                     <button
                         type="button"
-                        class="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-100"
-                    >
                         id="ai-analyze-btn"
                         onclick="analyzeWithAI()"
+                        class="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-100"
+                    >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
                         </svg>
@@ -144,6 +281,7 @@
                     <input
                         type="text"
                         name="blood_pressure"
+                        id="blood_pressure"
                         class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
                         placeholder="120/80"
                     />
@@ -154,6 +292,7 @@
                     <input
                         type="number"
                         name="heart_rate"
+                        id="heart_rate"
                         class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
                         placeholder="72"
                     />
@@ -165,6 +304,7 @@
                         type="number"
                         step="0.1"
                         name="temperature"
+                        id="temperature"
                         class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
                         placeholder="36.7"
                     />
@@ -311,16 +451,539 @@
 
 @push('scripts')
 <script>
+document.addEventListener('DOMContentLoaded', function () {
+    const patientSearchInput = document.getElementById('patient_search');
+    const patientItems = Array.from(document.querySelectorAll('[data-patient-item]'));
+    const patientSearchEmpty = document.getElementById('patient-search-empty');
+    const primaryBtn = document.getElementById('primaryRecordingBtn');
+    const primaryBtnText = document.getElementById('primaryRecordingText');
+    const primaryBtnIcon = document.getElementById('primaryRecordingIcon');
+    const statusBadge = document.getElementById('recordingStatusBadge');
+    const statusText = document.getElementById('recordingStatusText');
+    const statusLabel = document.getElementById('recordingStatusLabel');
+    const recordingDot = document.getElementById('recordingDot');
+    const waveform = document.getElementById('waveformContainer');
+    const waveformStatus = document.getElementById('waveformStatus');
+    const transcriptPanel = document.getElementById('transcriptPanel');
+    const transcriptPlaceholder = document.getElementById('transcriptPlaceholder');
+    const manualNotesTextarea = document.getElementById('manualNotesTextarea');
+    const doctorNotesField = document.getElementById('doctor_notes');
+    const transcriptField = document.getElementById('consultation_transcript');
+    const audioReplayContainer = document.getElementById('audioReplayContainer');
+    const recordedAudioPlayer = document.getElementById('recordedAudioPlayer');
+    const recordedAudioMeta = document.getElementById('recorded-audio-meta');
+    const downloadRecording = document.getElementById('download-recording');
+    const audioUploadInput = document.getElementById('audio-upload');
+    const uploadFileName = document.getElementById('upload-file-name');
+    const uploadTranscriptStatus = document.getElementById('upload-transcript-status');
+    const syncNotesBtn = document.getElementById('syncNotesBtn');
+    const bpField = document.getElementById('bp-field');
+    const tempField = document.getElementById('temp-field');
+    const subjectiveBox = document.getElementById('subjective-box');
+    const planBox = document.getElementById('plan-box');
+    const bloodPressureInput = document.getElementById('blood_pressure');
+    const temperatureInput = document.getElementById('temperature');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+
+    const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = SpeechRecognitionClass ? new SpeechRecognitionClass() : null;
+
+    let recorderStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let finalTranscript = '';
+    let transcriptDisplay = null;
+    let recordingObjectUrl = null;
+    let uploadedAudioUrl = null;
+    let isRecording = false;
+    let isPaused = false;
+    let isListening = false;
+    let shouldKeepListening = false;
+
+    const filterPatients = () => {
+        const query = (patientSearchInput?.value || '').trim().toLowerCase();
+        let visibleCount = 0;
+
+        patientItems.forEach((item) => {
+            const patientName = item.getAttribute('data-patient-name') || '';
+            const isVisible = query === '' || patientName.includes(query);
+            item.classList.toggle('hidden', !isVisible);
+            if (isVisible) {
+                visibleCount += 1;
+            }
+        });
+
+        patientSearchEmpty?.classList.toggle('hidden', visibleCount !== 0);
+    };
+
+    const setRecordingState = (recording, paused) => {
+        if (!statusBadge || !statusText || !statusLabel || !recordingDot || !waveform || !waveformStatus || !primaryBtn || !primaryBtnText || !primaryBtnIcon) {
+            return;
+        }
+
+        if (recording) {
+            statusBadge.classList.remove('bg-slate-100', 'text-slate-600');
+            statusBadge.classList.add('bg-rose-100', 'text-rose-700');
+            recordingDot.classList.remove('bg-slate-400');
+            recordingDot.classList.add('bg-rose-500');
+            statusText.textContent = paused ? 'PAUSED' : 'RECORDING';
+            statusLabel.textContent = paused ? 'Recording paused' : 'Recording and transcribing...';
+            waveform.classList.remove('hidden');
+            waveformStatus.textContent = paused ? 'Paused' : 'Recording';
+            primaryBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700', 'shadow-indigo-100');
+            primaryBtn.classList.add('bg-rose-600', 'hover:bg-rose-700', 'shadow-rose-100', 'animate-pulse');
+            primaryBtnText.textContent = paused ? 'Resume Recording' : 'Stop Recording';
+            primaryBtnIcon.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4h10v12H5z"></path></svg>';
+        } else {
+            statusBadge.classList.remove('bg-rose-100', 'text-rose-700');
+            statusBadge.classList.add('bg-slate-100', 'text-slate-600');
+            recordingDot.classList.remove('bg-rose-500');
+            recordingDot.classList.add('bg-slate-400');
+            statusText.textContent = 'READY';
+            statusLabel.textContent = 'Ready to record';
+            waveform.classList.add('hidden');
+            waveformStatus.textContent = 'Recording';
+            primaryBtn.classList.remove('bg-rose-600', 'hover:bg-rose-700', 'shadow-rose-100', 'animate-pulse');
+            primaryBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700', 'shadow-indigo-100');
+            primaryBtnText.textContent = 'Start Recording';
+            primaryBtnIcon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 1v11m0 0a3 3 0 003-3V6a3 3 0 10-6 0v3a3 3 0 003 3zm0 0v4m-4 0h8"></path></svg>';
+        }
+    };
+
+    const ensureTranscriptDisplay = () => {
+        if (transcriptDisplay) {
+            return transcriptDisplay;
+        }
+
+        transcriptPlaceholder?.classList.add('hidden');
+
+        const textarea = document.createElement('textarea');
+        textarea.id = 'transcript-display';
+        textarea.className = 'w-full min-h-[18rem] h-full bg-transparent border-none resize-none focus:ring-0 text-sm text-slate-700';
+        textarea.placeholder = 'Your speech appears here from microphone audio.';
+        textarea.readOnly = true;
+
+        transcriptPanel?.appendChild(textarea);
+        transcriptDisplay = textarea;
+        return textarea;
+    };
+
+    const renderTranscript = (value) => {
+        finalTranscript = value || '';
+        const target = ensureTranscriptDisplay();
+        target.value = finalTranscript;
+        target.scrollTop = target.scrollHeight;
+        if (transcriptField) {
+            transcriptField.value = finalTranscript.trim();
+        }
+    };
+
+    const processMockAI = () => {
+        const transcriptText = (transcriptDisplay?.value || '').toLowerCase();
+        if (!transcriptText) {
+            return;
+        }
+
+        const bpMatch = transcriptText.match(/(\d{2,3}\/\d{2,3})/);
+        if (bpMatch) {
+            if (bpField) bpField.textContent = bpMatch[0];
+            if (bloodPressureInput && !bloodPressureInput.value) bloodPressureInput.value = bpMatch[0];
+        }
+
+        const tempMatch = transcriptText.match(/(\d{2}(?:\.\d)?)\s*(degree|degrees|celsius|centigrade)/);
+        if (tempMatch) {
+            if (tempField) tempField.textContent = tempMatch[1];
+            if (temperatureInput && !temperatureInput.value) temperatureInput.value = tempMatch[1];
+        }
+
+        if (subjectiveBox) {
+            const summary = transcriptText.length > 180 ? transcriptText.slice(0, 180).trim() + '...' : transcriptText;
+            subjectiveBox.textContent = summary ? 'Patient reports: ' + summary : 'Key patient statements will appear here while the transcript builds.';
+        }
+
+        if (planBox && transcriptText.includes('prescribe')) {
+            const afterPrescribe = transcriptText.split('prescribe')[1] || '';
+            const plan = afterPrescribe.split('.')[0].trim();
+            planBox.textContent = plan ? 'Prescribed: ' + plan : 'Suggested plan items or prescribed treatments mentioned in speech will appear here.';
+        }
+    };
+
+    const stopRecorderTracks = () => {
+        if (!recorderStream) {
+            return;
+        }
+        recorderStream.getTracks().forEach((track) => track.stop());
+        recorderStream = null;
+    };
+
+    const chooseMimeType = () => {
+        const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+        for (const type of candidates) {
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) {
+                return type;
+            }
+        }
+        return '';
+    };
+
+    const setReplayAudio = (blob, fileName) => {
+        if (recordingObjectUrl) {
+            URL.revokeObjectURL(recordingObjectUrl);
+        }
+
+        recordingObjectUrl = URL.createObjectURL(blob);
+        audioReplayContainer?.classList.remove('hidden');
+        if (recordedAudioPlayer) {
+            recordedAudioPlayer.src = recordingObjectUrl;
+            recordedAudioPlayer.load();
+        }
+
+        const sizeInKb = (blob.size / 1024).toFixed(1);
+        if (recordedAudioMeta) {
+            recordedAudioMeta.textContent = 'Recorded clip: ' + sizeInKb + ' KB (' + (blob.type || 'audio/webm') + ')';
+        }
+        if (downloadRecording) {
+            downloadRecording.href = recordingObjectUrl;
+            downloadRecording.download = fileName || 'recorded-audio.webm';
+            downloadRecording.classList.remove('hidden');
+        }
+    };
+
+    const setUploadStatus = (text) => {
+        if (uploadTranscriptStatus) {
+            uploadTranscriptStatus.textContent = text;
+        }
+    };
+
+    const extractSoapText = (payload) => {
+        const soap = payload && payload.soap && typeof payload.soap === 'object' ? payload.soap : null;
+        if (!soap) {
+            return '';
+        }
+
+        return [
+            ['Subjective', soap.subjective],
+            ['Objective', soap.objective],
+            ['Assessment', soap.assessment],
+            ['Plan', soap.plan],
+        ]
+            .filter(([, value]) => typeof value === 'string' && value.trim() !== '')
+            .map(([label, value]) => label + ':\n' + value.trim())
+            .join('\n\n');
+    };
+
+    const stopListening = () => {
+        if (!recognition) {
+            return;
+        }
+        shouldKeepListening = false;
+        if (!isListening) {
+            return;
+        }
+        try {
+            recognition.stop();
+        } catch (error) {
+        }
+    };
+
+    const startListening = () => {
+        if (!recognition) {
+            return;
+        }
+        if (!window.isSecureContext) {
+            if (statusLabel) {
+                statusLabel.textContent = 'Speech recognition requires HTTPS or localhost.';
+            }
+            return;
+        }
+
+        shouldKeepListening = true;
+        if (isListening) {
+            return;
+        }
+
+        try {
+            recognition.start();
+        } catch (error) {
+            if (!(error && error.name === 'InvalidStateError') && statusLabel) {
+                statusLabel.textContent = 'Unable to start microphone transcription.';
+            }
+        }
+    };
+
+    const fillSoapFields = (data) => {
+        const soap = data.soap ?? {};
+        const subjective = document.getElementById('soap_subjective');
+        const objective = document.getElementById('soap_objective');
+        const assessment = document.getElementById('soap_assessment');
+        const plan = document.getElementById('soap_plan');
+        const chiefComplaint = document.getElementById('chief_complaint');
+        const symptoms = document.getElementById('symptoms');
+
+        if (subjective && soap.subjective) subjective.value = soap.subjective;
+        if (objective && soap.objective) objective.value = soap.objective;
+        if (assessment && soap.assessment) assessment.value = soap.assessment;
+        if (plan && soap.plan) plan.value = soap.plan;
+        if (chiefComplaint && data.chief_complaint && !chiefComplaint.value) chiefComplaint.value = data.chief_complaint;
+        if (symptoms && data.symptoms && !symptoms.value) symptoms.value = data.symptoms;
+
+        const soapText = extractSoapText(data);
+        if (soapText && manualNotesTextarea && !manualNotesTextarea.value.trim()) {
+            manualNotesTextarea.value = soapText;
+        }
+    };
+
+    const generateSoapFromTranscript = async () => {
+        if (!finalTranscript.trim()) {
+            if (statusLabel) {
+                statusLabel.textContent = 'No speech transcript yet. Speak first, then stop recording.';
+            }
+            return;
+        }
+
+        if (statusLabel) {
+            statusLabel.textContent = 'Generating SOAP note...';
+        }
+
+        const response = await fetch('/api/generate-soap', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ transcript: finalTranscript.trim() }),
+        });
+
+        const payload = await response.json();
+        if (!response.ok) {
+            throw new Error(payload.message || 'SOAP generation failed.');
+        }
+
+        fillSoapFields(payload);
+        if (statusLabel) {
+            statusLabel.textContent = 'SOAP note generated from live speech transcript.';
+        }
+    };
+
+    const startRecording = async () => {
+        if (isRecording) {
+            return;
+        }
+
+        ensureTranscriptDisplay();
+        renderTranscript('');
+        recordedChunks = [];
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (statusLabel) {
+                statusLabel.textContent = 'Microphone API is not supported in this browser.';
+            }
+            return;
+        }
+
+        try {
+            recorderStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mimeType = chooseMimeType();
+            mediaRecorder = mimeType ? new MediaRecorder(recorderStream, { mimeType }) : new MediaRecorder(recorderStream);
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onerror = () => {
+                if (statusLabel) {
+                    statusLabel.textContent = 'Recorder error. Please try again.';
+                }
+            };
+
+            mediaRecorder.onstop = async () => {
+                stopRecorderTracks();
+
+                const blobType = mediaRecorder.mimeType || mimeType || 'audio/webm';
+                const audioBlob = new Blob(recordedChunks, { type: blobType });
+
+                if (!audioBlob || audioBlob.size === 0) {
+                    if (statusLabel) {
+                        statusLabel.textContent = 'No audio captured. Please try again and speak clearly.';
+                    }
+                    return;
+                }
+
+                setReplayAudio(audioBlob, 'consultation-recording.webm');
+
+                try {
+                    await generateSoapFromTranscript();
+                } catch (error) {
+                    if (statusLabel) {
+                        statusLabel.textContent = 'Audio saved. ' + (error && error.message ? error.message : 'Backend processing failed.');
+                    }
+                }
+            };
+
+            mediaRecorder.start(250);
+        } catch (error) {
+            stopRecorderTracks();
+            if (statusLabel) {
+                statusLabel.textContent = 'Microphone permission denied or unavailable.';
+            }
+            return;
+        }
+
+        isRecording = true;
+        isPaused = false;
+        setRecordingState(true, false);
+        startListening();
+    };
+
+    const stopRecording = () => {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            try {
+                mediaRecorder.requestData();
+            } catch (error) {
+            }
+            mediaRecorder.stop();
+        } else {
+            stopRecorderTracks();
+        }
+
+        stopListening();
+        isRecording = false;
+        isPaused = false;
+        setRecordingState(false, false);
+    };
+
+    if (recognition) {
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+        recognition.maxAlternatives = 1;
+
+        recognition.onresult = (event) => {
+            let interimTranscript = '';
+            for (let index = event.resultIndex; index < event.results.length; ++index) {
+                if (event.results[index].isFinal) {
+                    finalTranscript += event.results[index][0].transcript + ' ';
+                } else {
+                    interimTranscript += event.results[index][0].transcript;
+                }
+            }
+
+            const fullTranscript = (finalTranscript + interimTranscript).trim();
+            const target = ensureTranscriptDisplay();
+            target.value = fullTranscript;
+            target.scrollTop = target.scrollHeight;
+            if (transcriptField) {
+                transcriptField.value = fullTranscript;
+            }
+            processMockAI();
+        };
+
+        recognition.onstart = () => {
+            isListening = true;
+            if (isRecording && !isPaused && statusLabel) {
+                statusLabel.textContent = 'Recording and transcribing...';
+            }
+        };
+
+        recognition.onend = () => {
+            isListening = false;
+            if (shouldKeepListening && isRecording) {
+                try {
+                    recognition.start();
+                } catch (error) {
+                }
+            }
+        };
+
+        recognition.onerror = (event) => {
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                shouldKeepListening = false;
+                if (statusLabel) {
+                    statusLabel.textContent = 'Microphone permission denied for live transcription.';
+                }
+            }
+        };
+    } else if (statusLabel) {
+        statusLabel.textContent = 'Speech transcription is not supported in this browser, but audio recording still works.';
+    }
+
+    audioUploadInput?.addEventListener('change', (event) => {
+        const file = event.target.files && event.target.files[0] ? event.target.files[0] : null;
+
+        if (!file) {
+            if (uploadFileName) {
+                uploadFileName.textContent = 'No file selected.';
+            }
+            setUploadStatus('Upload transcript: idle');
+            return;
+        }
+
+        if (uploadFileName) {
+            uploadFileName.textContent = 'Selected: ' + file.name;
+        }
+
+        if (uploadedAudioUrl) {
+            URL.revokeObjectURL(uploadedAudioUrl);
+        }
+        uploadedAudioUrl = URL.createObjectURL(file);
+        audioReplayContainer?.classList.remove('hidden');
+        if (recordedAudioPlayer) {
+            recordedAudioPlayer.src = uploadedAudioUrl;
+            recordedAudioPlayer.load();
+        }
+
+        const sizeInKb = (file.size / 1024).toFixed(1);
+        if (recordedAudioMeta) {
+            recordedAudioMeta.textContent = 'Uploaded clip: ' + sizeInKb + ' KB (' + (file.type || 'audio/*') + ')';
+        }
+        if (downloadRecording) {
+            downloadRecording.href = uploadedAudioUrl;
+            downloadRecording.download = file.name;
+            downloadRecording.classList.remove('hidden');
+        }
+
+        setUploadStatus('Upload transcript: preview only. Use Start Recording for live speech-to-text.');
+    });
+
+    syncNotesBtn?.addEventListener('click', () => {
+        if (doctorNotesField && manualNotesTextarea) {
+            doctorNotesField.value = manualNotesTextarea.value.trim();
+        }
+    });
+
+    patientSearchInput?.addEventListener('input', filterPatients);
+
+    primaryBtn?.addEventListener('click', () => {
+        if (isRecording) {
+            stopRecording();
+            return;
+        }
+
+        startRecording();
+    });
+
+    filterPatients();
+    ensureTranscriptDisplay();
+});
+
 async function analyzeWithAI() {
     const btn = document.getElementById('ai-analyze-btn');
     const chiefComplaint = document.getElementById('chief_complaint')?.value?.trim() ?? '';
     const symptoms       = document.getElementById('symptoms')?.value?.trim() ?? '';
     const doctorNotes    = document.getElementById('doctor_notes')?.value?.trim() ?? '';
+    const transcript     = document.getElementById('consultation_transcript')?.value?.trim() ?? '';
+    const manualNotes    = document.getElementById('manualNotesTextarea')?.value?.trim() ?? '';
 
     const combined = [
+        transcript     && ('Transcript: ' + transcript),
         chiefComplaint && ('Chief complaint: ' + chiefComplaint),
         symptoms       && ('Symptoms: ' + symptoms),
         doctorNotes    && ('Doctor notes: ' + doctorNotes),
+        manualNotes    && ('Manual notes: ' + manualNotes),
     ].filter(Boolean).join('\n');
 
     if (!combined) {
@@ -356,6 +1019,9 @@ async function analyzeWithAI() {
             document.getElementById('chief_complaint').value = data.chief_complaint;
         if (data.symptoms && !document.getElementById('symptoms').value)
             document.getElementById('symptoms').value = data.symptoms;
+        if (manualNotes && !doctorNotes) {
+            document.getElementById('doctor_notes').value = manualNotes;
+        }
     } catch (err) {
         alert('AI analysis failed: ' + err.message);
     } finally {
