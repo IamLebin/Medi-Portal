@@ -687,13 +687,16 @@ Save Notes
       recognition.maxAlternatives = 1;
 
       recognition.onresult = (event) => {
-        const transcript = Array.from(event.results)
-          .map((result) => result[0].transcript)
-          .join('');
-
-        finalTranscript = transcript;
+        let interimTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript + ' ';
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
         const transcriptTarget = ensureTranscriptDisplay();
-        transcriptTarget.value = transcript;
+        transcriptTarget.value = finalTranscript + interimTranscript;
         transcriptTarget.scrollTop = transcriptTarget.scrollHeight;
         processMockAI();
       };
@@ -707,12 +710,8 @@ Save Notes
 
       recognition.onend = () => {
         isListening = false;
-        if (shouldKeepListening) {
-          setTimeout(() => {
-            if (shouldKeepListening && !isListening) {
-              startListening();
-            }
-          }, 250);
+        if (shouldKeepListening && isRecording) {
+          try { recognition.start(); } catch (_) {}
         }
       };
 

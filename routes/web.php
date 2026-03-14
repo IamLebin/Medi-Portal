@@ -114,6 +114,8 @@ Route::get('/consultations/new', function () use ($patients) {
 
 Route::post('/consultations', function () {
     // Delegate to the API controller, which validates and handles storage
+    // Delegate to the API controller, which validates and returns a mock response.
+    // In production this would persist to the database.
     $controller = new ConsultationController();
     $controller->store(request());
     return redirect()->route('consultations.index')->with('success', 'Consultation saved successfully.');
