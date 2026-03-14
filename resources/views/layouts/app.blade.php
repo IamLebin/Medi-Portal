@@ -46,13 +46,7 @@
                  : 'hover:bg-slate-100 text-slate-700' }}">
         Reports
     </a>
-    <a href="{{ route('settings') }}"
-       class="block px-4 py-2 rounded-lg transition-all
-              {{ request()->routeIs('settings') 
-                 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200' 
-                 : 'hover:bg-slate-100 text-slate-700' }}">
-        Settings
-    </a>
+  
 </nav>
         </aside>
 
@@ -60,5 +54,10 @@
             @yield('content')
         </main>
     </div>
+        @stack('scripts')
 </body>
+
+<footer class="max-w-7xl mx-auto py-12 px-4 text-center">
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-[0.2em]">© {{ date('Y') }} MediPortal Clinical Systems</p>
+    </footer>
 </html>

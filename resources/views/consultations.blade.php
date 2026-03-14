@@ -1,6 +1,5 @@
 @extends('layouts.app')
 @section('content')
-@section('content')
 
 {{-- Pass PHP data to JS safely --}}
 <script>
@@ -213,7 +212,7 @@
         </div>
 
         <div class="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
-            @if($consultations->isEmpty())
+            @if(collect($consultations)->isEmpty())
                 <div class="p-24 text-center space-y-4">
                     <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto">
                         <svg class="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -225,7 +224,7 @@
                 </div>
             @else
                 <div class="divide-y divide-slate-50">
-                    @foreach($consultations as $consultation)
+                    @foreach(collect($consultations) as $consultation)
                         
                             <a href="{{ route('consultations.show', $consultation['id']) }}"
                             class="w-full flex items-center justify-between p-8 hover:bg-slate-50/50 transition-colors group"
