@@ -117,11 +117,17 @@ class ReportController extends Controller
         $totalConsultations = count($this->consultations);
         $completed = collect($this->consultations)->where('status', 'completed')->count();
         $completionRate = $totalConsultations ? round(($completed / $totalConsultations) * 100) : 0;
+        $today = date('Y-m-d');
+        $consultationsToday = collect($this->consultations)
+        ->where('date', $today)
+        ->count();
+
         $categories = collect($this->consultations)->groupBy('chief_complaint')->map->count();
 
         return view('reports', [
             'totalConsultations' => $totalConsultations,
             'completionRate' => $completionRate,
+            'consultationsToday' => $consultationsToday,
             'categories' => $categories,
             'patients' => $this->patients,
             'consultations' => $this->consultations,

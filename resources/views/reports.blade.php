@@ -17,7 +17,14 @@
     </div>
 
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        
+        <!-- Consultations Today -->
+        <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm space-y-6 hover:shadow-md transition-all group">
+            <span class="text-[10px] font-bold text-slate-400 tracking-widest uppercase">CONSULTATIONS TODAY</span>
+            <p class="text-4xl font-bold text-slate-900 tracking-tight">{{ $consultationsToday }}</p>
+        </div>
+
         <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm space-y-6 hover:shadow-md transition-all group">
             <span class="text-[10px] font-bold text-slate-400 tracking-widest uppercase">TOTAL CONSULTATIONS</span>
             <p class="text-4xl font-bold text-slate-900 tracking-tight">{{ $totalConsultations }}</p>
