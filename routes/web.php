@@ -1,8 +1,17 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ReportController;
 
+// Resolved Conflict: Merged imports from both branches
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\Api\ConsultationController;
+use App\Http\Controllers\Api\PatientController;
+
+/*
+|--------------------------------------------------------------------------
+| Mock Data
+|--------------------------------------------------------------------------
+*/
 
 $patients = [
     [
@@ -108,7 +117,9 @@ Route::get('/consultations/new', function () use ($patients) {
 })->name('consultations.create');
 
 Route::post('/consultations', function () {
-    return redirect()->route('consultations.index');
+    $controller = new ConsultationController();
+    $controller->store(request());
+    return redirect()->route('consultations.index')->with('success', 'Consultation saved successfully.');
 })->name('consultations.store');
 
 Route::get('/consultations/{id}', function ($id) use ($consultations) {
@@ -138,33 +149,10 @@ Route::get('/patients/{id}', function ($id) use ($patients, $consultations) {
     ]);
 })->name('patients.show');
 
-// ---------- Reports Route ----------
-Route::get('/reports', function () use ($consultations) {
-
-    $totalConsultations = count($consultations);
-
-    $completed = collect($consultations)->where('status', 'completed')->count();
-
-    $completionRate = $totalConsultations > 0
-        ? round(($completed / $totalConsultations) * 100)
-        : 0;
-
-    $categories = collect($consultations)
-        ->groupBy('chief_complaint')
-        ->map->count();
-
-    return view('reports', [
-        'totalConsultations' => $totalConsultations,
-        'completionRate' => $completionRate,
-        'categories' => $categories,
-    ]);
-
-})->name('reports');
+// ---------- Reports Routes (Cleaned & Unified) ----------
+Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+Route::get('/reports/export', [ReportController::class, 'exportPdf'])->name('reports.export');
 
 Route::get('/settings', function () {
     return view('settings');
 })->name('settings');
-
-Route::get('/reports', [ReportController::class, 'index'])->name('reports');
-
-Route::get('/reports/export', [ReportController::class, 'exportPdf'])->name('reports.export');
