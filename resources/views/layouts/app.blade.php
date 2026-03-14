@@ -18,12 +18,42 @@
                 <a href="{{ route('dashboard') }}" class="text-xl font-bold text-indigo-700">MediPortal</a>
             </div>
             <nav class="p-4 space-y-2 text-sm font-semibold text-slate-700">
-                <a href="{{ route('dashboard') }}" class="block px-4 py-2 rounded-lg hover:bg-slate-100">Dashboard</a>
-                <a href="{{ route('consultations.index') }}" class="block px-4 py-2 rounded-lg hover:bg-slate-100">Consultations</a>
-                <a href="{{ route('patients.index') }}" class="block px-4 py-2 rounded-lg hover:bg-slate-100">Patients</a>
-                <a href="{{ route('reports') }}" class="block px-4 py-2 rounded-lg hover:bg-slate-100">Reports</a>
-                <a href="{{ route('settings') }}" class="block px-4 py-2 rounded-lg hover:bg-slate-100">Settings</a>
-            </nav>
+    <a href="{{ route('dashboard') }}"
+       class="block px-4 py-2 rounded-lg transition-all
+              {{ request()->routeIs('dashboard') 
+                 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200' 
+                 : 'hover:bg-slate-100 text-slate-700' }}">
+        Dashboard
+    </a>
+    <a href="{{ route('consultations.index') }}"
+       class="block px-4 py-2 rounded-lg transition-all
+              {{ request()->routeIs('consultations.*') 
+                 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200' 
+                 : 'hover:bg-slate-100 text-slate-700' }}">
+        Consultations
+    </a>
+    <a href="{{ route('patients.index') }}"
+       class="block px-4 py-2 rounded-lg transition-all
+              {{ request()->routeIs('patients.*') 
+                 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200' 
+                 : 'hover:bg-slate-100 text-slate-700' }}">
+        Patients
+    </a>
+    <a href="{{ route('reports') }}"
+       class="block px-4 py-2 rounded-lg transition-all
+              {{ request()->routeIs('reports') 
+                 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200' 
+                 : 'hover:bg-slate-100 text-slate-700' }}">
+        Reports
+    </a>
+    <a href="{{ route('settings') }}"
+       class="block px-4 py-2 rounded-lg transition-all
+              {{ request()->routeIs('settings') 
+                 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200' 
+                 : 'hover:bg-slate-100 text-slate-700' }}">
+        Settings
+    </a>
+</nav>
         </aside>
 
         <main class="flex-1 p-6 lg:p-8">
