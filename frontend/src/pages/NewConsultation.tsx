@@ -61,7 +61,7 @@ export default function NewConsultation({ onComplete, onBack }: { onComplete: ()
   // Audio Recorder State
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [audioBlob, setAudioBlob] = useState<File | Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [recorderStatus, setRecorderStatus] = useState('idle');
   const [transcriptStatus, setTranscriptStatus] = useState('idle');
@@ -417,7 +417,7 @@ export default function NewConsultation({ onComplete, onBack }: { onComplete: ()
                   Choose File
                   <input type="file" accept="audio/*" className="hidden" onChange={handleAudioUpload} />
                 </label>
-                <span className="text-slate-500 text-sm font-bold">{audioBlob ? audioBlob.name : 'No file chosen'}</span>
+                <span className="text-slate-500 text-sm font-bold">{audioBlob instanceof File ? audioBlob.name : audioBlob ? 'Recorded clip.webm' : 'No file chosen'}</span>
               </div>
             </div>
             <div className="flex gap-6 text-[10px] font-bold uppercase tracking-widest text-slate-400">

@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { Stethoscope, Shield, Zap, Activity, ChevronRight } from 'lucide-react';
 
 export default function Landing({ onStart }: { onStart: () => void }) {
@@ -28,11 +27,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
 
       {/* Hero Section */}
       <main className="max-w-7xl mx-auto px-8 pt-20 pb-32 grid lg:grid-cols-2 gap-16 items-center">
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6 }}
-        >
+        <div>
           <h1 className="text-6xl md:text-7xl font-bold text-slate-900 leading-[1.1] tracking-tight mb-8">
             The most <span className="text-blue-600">comprehensive</span> AI clinical assistant.
           </h1>
@@ -51,14 +46,9 @@ export default function Landing({ onStart }: { onStart: () => void }) {
               View Demo
             </button>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="relative"
-        >
+        <div className="relative">
           <div className="absolute -inset-4 bg-blue-100/50 rounded-[2rem] blur-3xl -z-10"></div>
           <div className="bg-white rounded-[2rem] shadow-2xl border border-slate-100 overflow-hidden aspect-video flex items-center justify-center group cursor-pointer">
             <div className="absolute inset-0 bg-gradient-to-tr from-blue-600/10 to-transparent"></div>
@@ -69,7 +59,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
               <span className="font-semibold text-blue-600 uppercase tracking-widest text-sm">Watch Introduction</span>
             </div>
           </div>
-        </motion.div>
+        </div>
       </main>
 
       {/* Features */}

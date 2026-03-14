@@ -3,27 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   LayoutDashboard, 
   Users, 
-  PlusCircle, 
   Stethoscope, 
-  LogOut, 
-  Menu, 
-  X,
-  ChevronRight,
   Search,
   FileText,
-  Calendar,
-  Clock,
-  AlertCircle,
   BarChart3,
   Settings as SettingsIcon,
   Bell,
   HelpCircle
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
 
 // Pages
 import Landing from './pages/Landing';
@@ -42,7 +33,7 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState<Page>('landing');
   const [selectedConsultationId, setSelectedConsultationId] = useState<number | null>(null);
   const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen] = useState(true);
 
   const navigate = (page: Page, id: number | null = null) => {
     setCurrentPage(page);
@@ -167,25 +158,19 @@ export default function App() {
         </header>
 
         <div className="flex-1 overflow-y-auto bg-slate-50/50">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentPage + (selectedConsultationId || '') + (selectedPatientId || '')}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className="max-w-7xl mx-auto p-8"
-            >
-              {currentPage === 'dashboard' && <Dashboard onSelectConsultation={(id) => navigate('consultation-detail', id)} onNewConsultation={() => navigate('new-consultation')} />}
-              {currentPage === 'patients' && <Patients onSelectPatient={(id) => navigate('patient-profile', id)} />}
-              {currentPage === 'consultations' && <Consultations onSelectConsultation={(id) => navigate('consultation-detail', id)} onNewConsultation={() => navigate('new-consultation')} />}
-              {currentPage === 'new-consultation' && <NewConsultation onComplete={() => navigate('dashboard')} onBack={() => navigate('consultations')} />}
-              {currentPage === 'consultation-detail' && selectedConsultationId && <ConsultationDetail id={selectedConsultationId} onBack={() => navigate('consultations')} />}
-              {currentPage === 'reports' && <Reports />}
-              {currentPage === 'settings' && <Settings />}
-              {currentPage === 'patient-profile' && selectedPatientId && <PatientProfile id={selectedPatientId} onBack={() => navigate('patients')} />}
-            </motion.div>
-          </AnimatePresence>
+          <div
+            key={currentPage + (selectedConsultationId || '') + (selectedPatientId || '')}
+            className="max-w-7xl mx-auto p-8"
+          >
+            {currentPage === 'dashboard' && <Dashboard onSelectConsultation={(id) => navigate('consultation-detail', id)} onNewConsultation={() => navigate('new-consultation')} />}
+            {currentPage === 'patients' && <Patients onSelectPatient={(id) => navigate('patient-profile', id)} />}
+            {currentPage === 'consultations' && <Consultations onSelectConsultation={(id) => navigate('consultation-detail', id)} onNewConsultation={() => navigate('new-consultation')} />}
+            {currentPage === 'new-consultation' && <NewConsultation onComplete={() => navigate('dashboard')} onBack={() => navigate('consultations')} />}
+            {currentPage === 'consultation-detail' && selectedConsultationId && <ConsultationDetail id={selectedConsultationId} onBack={() => navigate('consultations')} />}
+            {currentPage === 'reports' && <Reports />}
+            {currentPage === 'settings' && <Settings />}
+            {currentPage === 'patient-profile' && selectedPatientId && <PatientProfile id={selectedPatientId} onBack={() => navigate('patients')} />}
+          </div>
         </div>
       </main>
     </div>
