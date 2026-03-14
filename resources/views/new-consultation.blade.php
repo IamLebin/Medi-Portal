@@ -84,6 +84,8 @@
                         type="button"
                         class="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-100"
                     >
+                        id="ai-analyze-btn"
+                        onclick="analyzeWithAI()"
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
                         </svg>
@@ -98,6 +100,7 @@
                         <label class="text-sm font-bold text-slate-700">Chief Complaint</label>
                         <textarea
                             name="chief_complaint"
+                                id="chief_complaint"
                             rows="3"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
                             placeholder="Patient's main concern..."
@@ -108,6 +111,7 @@
                         <label class="text-sm font-bold text-slate-700">Symptoms</label>
                         <textarea
                             name="symptoms"
+                                id="symptoms"
                             rows="4"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
                             placeholder="Detailed symptoms description..."
@@ -120,6 +124,7 @@
                         <label class="text-sm font-bold text-slate-700">Doctor Notes</label>
                         <textarea
                             name="doctor_notes"
+                                id="doctor_notes"
                             rows="7"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
                             placeholder="Clinical observations and treatment plan..."
@@ -177,6 +182,7 @@
                         <label class="text-sm font-bold text-slate-700">Subjective</label>
                         <textarea
                             name="subjective"
+                                id="soap_subjective"
                             rows="4"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
                             placeholder="Patient's reported symptoms and history..."
@@ -187,6 +193,7 @@
                         <label class="text-sm font-bold text-slate-700">Objective</label>
                         <textarea
                             name="objective"
+                                id="soap_objective"
                             rows="4"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
                             placeholder="Clinical findings and observations..."
@@ -199,6 +206,7 @@
                         <label class="text-sm font-bold text-slate-700">Assessment</label>
                         <textarea
                             name="assessment"
+                                id="soap_assessment"
                             rows="4"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
                             placeholder="Diagnosis and clinical impression..."
@@ -209,6 +217,7 @@
                         <label class="text-sm font-bold text-slate-700">Plan</label>
                         <textarea
                             name="plan"
+                                id="soap_plan"
                             rows="4"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
                             placeholder="Treatment plan and follow-up..."
@@ -299,3 +308,60 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+async function analyzeWithAI() {
+    const btn = document.getElementById('ai-analyze-btn');
+    const chiefComplaint = document.getElementById('chief_complaint')?.value?.trim() ?? '';
+    const symptoms       = document.getElementById('symptoms')?.value?.trim() ?? '';
+    const doctorNotes    = document.getElementById('doctor_notes')?.value?.trim() ?? '';
+
+    const combined = [
+        chiefComplaint && ('Chief complaint: ' + chiefComplaint),
+        symptoms       && ('Symptoms: ' + symptoms),
+        doctorNotes    && ('Doctor notes: ' + doctorNotes),
+    ].filter(Boolean).join('\n');
+
+    if (!combined) {
+        alert('Please fill in at least one of Chief Complaint, Symptoms, or Doctor Notes before analyzing.');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+
+    try {
+        const res = await fetch('/api/generate-soap', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ transcript: combined }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message ?? 'SOAP generation failed.');
+
+        const soap = data.soap ?? {};
+        if (soap.subjective)  document.getElementById('soap_subjective').value  = soap.subjective;
+        if (soap.objective)   document.getElementById('soap_objective').value   = soap.objective;
+        if (soap.assessment)  document.getElementById('soap_assessment').value  = soap.assessment;
+        if (soap.plan)        document.getElementById('soap_plan').value        = soap.plan;
+
+        if (data.chief_complaint && !document.getElementById('chief_complaint').value)
+            document.getElementById('chief_complaint').value = data.chief_complaint;
+        if (data.symptoms && !document.getElementById('symptoms').value)
+            document.getElementById('symptoms').value = data.symptoms;
+    } catch (err) {
+        alert('AI analysis failed: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg> AI Analyze';
+    }
+}
+</script>
+@endpush
