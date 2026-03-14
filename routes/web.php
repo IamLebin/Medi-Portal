@@ -1,9 +1,15 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\Api\ConsultationController;
 use App\Http\Controllers\Api\PatientController;
 
+/*
+|--------------------------------------------------------------------------
+| Mock Data
+|--------------------------------------------------------------------------
+*/
 $patients = [
     [
         'id' => 1022,
@@ -51,7 +57,7 @@ $consultations = [
         'date' => '2024-01-15',
         'time' => '09:00',
         'duration' => '30 min',
-        'chief_complaint' => 'Routine follow-up',
+        'chief_complaint' => 'Hypertension',
         'doctor_notes' => 'Patient condition stable. Continue medication plan.',
         'blood_pressure' => '118/76',
         'heart_rate' => '72',
@@ -89,13 +95,7 @@ $consultations = [
 |--------------------------------------------------------------------------
 | Web Routes
 |--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
 */
-
 Route::get('/', function () use ($consultations) {
     return view('dashboard', ['consultations' => collect($consultations)]);
 })->name('dashboard');
@@ -113,6 +113,7 @@ Route::get('/consultations/new', function () use ($patients) {
 })->name('consultations.create');
 
 Route::post('/consultations', function () {
+    // Delegate to the API controller, which validates and handles storage
     // Delegate to the API controller, which validates and returns a mock response.
     // In production this would persist to the database.
     $controller = new ConsultationController();
@@ -122,17 +123,10 @@ Route::post('/consultations', function () {
 
 Route::get('/consultations/{id}', function ($id) use ($consultations) {
     $consultation = collect($consultations)->firstWhere('id', (int) $id);
-
-    if (! $consultation) {
-        abort(404);
-    }
+    if (!$consultation) abort(404);
 
     return view('consultation.active', ['consultation' => $consultation]);
 })->name('consultations.show');
-
-Route::get('/consultation/active', function () {
-    return view('consultation.active');
-});
 
 Route::get('/patients', function () use ($patients) {
     return view('patients', ['patients' => collect($patients)]);
@@ -140,10 +134,7 @@ Route::get('/patients', function () use ($patients) {
 
 Route::get('/patients/{id}', function ($id) use ($patients, $consultations) {
     $patient = collect($patients)->firstWhere('id', (int) $id);
-
-    if (! $patient) {
-        abort(404);
-    }
+    if (!$patient) abort(404);
 
     return view('patient-profile', [
         'patient' => $patient,
@@ -151,9 +142,9 @@ Route::get('/patients/{id}', function ($id) use ($patients, $consultations) {
     ]);
 })->name('patients.show');
 
-Route::get('/reports', function () {
-    return view('reports');
-})->name('reports');
+// ---------- Reports Routes ----------
+Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+Route::get('/reports/export', [ReportController::class, 'exportPdf'])->name('reports.export');
 
 Route::get('/settings', function () {
     return view('settings');
