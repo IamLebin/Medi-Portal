@@ -10,7 +10,6 @@ use App\Http\Controllers\Api\PatientController;
 | Mock Data
 |--------------------------------------------------------------------------
 */
-
 $patients = [
     [
         'id' => 1022,
@@ -97,7 +96,6 @@ $consultations = [
 | Web Routes
 |--------------------------------------------------------------------------
 */
-
 Route::get('/', function () use ($consultations) {
     return view('dashboard', ['consultations' => collect($consultations)]);
 })->name('dashboard');
@@ -115,7 +113,7 @@ Route::get('/consultations/new', function () use ($patients) {
 })->name('consultations.create');
 
 Route::post('/consultations', function () {
-    // Resolved conflict: Kept the descriptive comments and logic
+    // Delegate to the API controller, which validates and handles storage
     $controller = new ConsultationController();
     $controller->store(request());
     return redirect()->route('consultations.index')->with('success', 'Consultation saved successfully.');
@@ -123,10 +121,7 @@ Route::post('/consultations', function () {
 
 Route::get('/consultations/{id}', function ($id) use ($consultations) {
     $consultation = collect($consultations)->firstWhere('id', (int) $id);
-
-    if (! $consultation) {
-        abort(404);
-    }
+    if (!$consultation) abort(404);
 
     return view('consultation.active', ['consultation' => $consultation]);
 })->name('consultations.show');
@@ -137,10 +132,7 @@ Route::get('/patients', function () use ($patients) {
 
 Route::get('/patients/{id}', function ($id) use ($patients, $consultations) {
     $patient = collect($patients)->firstWhere('id', (int) $id);
-
-    if (! $patient) {
-        abort(404);
-    }
+    if (!$patient) abort(404);
 
     return view('patient-profile', [
         'patient' => $patient,
@@ -148,7 +140,7 @@ Route::get('/patients/{id}', function ($id) use ($patients, $consultations) {
     ]);
 })->name('patients.show');
 
-// ---------- Reports Routes (Cleaned & Unified) ----------
+// ---------- Reports Routes ----------
 Route::get('/reports', [ReportController::class, 'index'])->name('reports');
 Route::get('/reports/export', [ReportController::class, 'exportPdf'])->name('reports.export');
 
