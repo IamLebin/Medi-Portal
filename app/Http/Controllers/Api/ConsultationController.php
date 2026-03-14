@@ -66,6 +66,26 @@ class ConsultationController extends Controller
     }
 
     /**
+     * Show the form for creating a new resource.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function create()
+    {
+        // Mock data for patient picker on the new consultation page.
+        $patients = [
+            ['id' => 1, 'name' => 'Sarah Johnson'],
+            ['id' => 2, 'name' => 'Robert Miller'],
+            ['id' => 3, 'name' => 'Elena Rodriguez'],
+            ['id' => 4, 'name' => 'Marcus Chen'],
+        ];
+
+        return response()->view('new-consultation', [
+            'patients' => $patients,
+        ]);
+    }
+
+    /**
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request

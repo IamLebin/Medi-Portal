@@ -46,7 +46,7 @@
     </div>
 
     <div class="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
-        @if($patients->isEmpty())
+        @if(collect($patients)->isEmpty())
             <div class="p-24 text-center space-y-4">
                 <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto">
                     <svg class="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -71,8 +71,13 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-50">
+<<<<<<< HEAD
                         @foreach($patients as $patient)
                             <tr onclick="window.location='{{ url('/patients/' . $patient->id) }}'" class="group hover:bg-slate-50/50 transition-colors cursor-pointer">
+=======
+                        @foreach(collect($patients) as $patient)
+                            <tr class="group hover:bg-slate-50/50 transition-colors cursor-pointer">
+>>>>>>> origin/master
                                 <td class="px-10 py-6">
                                     <div class="flex items-center gap-4">
                                         <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 font-bold group-hover:bg-indigo-600 group-hover:text-white transition-all">
