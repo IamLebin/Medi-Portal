@@ -77,46 +77,25 @@
     <style>
         body { font-family: 'Inter', sans-serif; }
     </style>
+    @if (file_exists(public_path('mix-manifest.json')))
+        <link rel="stylesheet" href="{{ mix('css/app.css') }}">
+    @endif
 </head>
-<body>
+<body class="antialiased">
     <div id="root">
-        <div class="min-h-screen bg-slate-50 flex">
-            <div class="flex-1 flex items-center justify-center">
-                <div class="text-center">
-                    <h1 class="text-4xl font-bold text-slate-900 mb-4">MediPortal</h1>
-                    <p class="text-slate-600 mb-8">Clinical Assistant System</p>
-                    <div class="space-y-4">
-                        <p class="text-sm text-slate-500">Loading React Application...</p>
-                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
-                    </div>
-                </div>
+        <div style="min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; color: #0f172a; background: #f8fafc;">
+            <div style="text-align: center;">
+                <h1 style="margin: 0 0 0.75rem; font-size: 2.25rem; font-weight: 700;">MediPortal</h1>
+                <p style="margin: 0 0 1.5rem; color: #475569;">Clinical Assistant System</p>
+                @if (! file_exists(public_path('mix-manifest.json')))
+                    <p style="margin: 0; color: #64748b;">Frontend assets are not built yet. Run <strong>npm install</strong> and <strong>npm run development</strong>.</p>
+                @endif
             </div>
         </div>
     </div>
 
-    <!-- Load React from CDN for development -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-
-    <!-- Simple React app loader -->
-    <script>
-        // Simple loading message while we set up the build process
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(
-            React.createElement('div', {className: 'min-h-screen bg-slate-50 flex'},
-                React.createElement('div', {className: 'flex-1 flex items-center justify-center'},
-                    React.createElement('div', {className: 'text-center'},
-                        React.createElement('h1', {className: 'text-4xl font-bold text-slate-900 mb-4'}, 'MediPortal'),
-                        React.createElement('p', {className: 'text-slate-600 mb-8'}, 'Clinical Assistant System'),
-                        React.createElement('div', {className: 'space-y-4'},
-                            React.createElement('p', {className: 'text-sm text-slate-500'}, 'React integration in progress...'),
-                            React.createElement('p', {className: 'text-xs text-slate-400'}, 'API endpoints are ready at /api/consultations and /api/patients'),
-                            React.createElement('div', {className: 'animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto'})
-                        )
-                    )
-                )
-            )
-        );
-    </script>
+    @if (file_exists(public_path('mix-manifest.json')))
+        <script src="{{ mix('js/app.js') }}" defer></script>
+    @endif
 </body>
 </html>

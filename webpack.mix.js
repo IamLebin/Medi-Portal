@@ -11,29 +11,15 @@ const mix = require('laravel-mix');
  |
  */
 
-mix.js('resources/js/app.js', 'public/js')
-    .postCss('resources/css/app.css', 'public/css', [
-        //
-    ]);
-
-// React app build using Mix
-mix.react('frontend/src/main.tsx', 'public/js/app.js')
+mix.ts('frontend/src/main.tsx', 'js/app.js')
+    .react()
     .postCss('frontend/src/index.css', 'public/css/app.css', [
-        require('tailwindcss'),
+        require('tailwindcss')({ config: './frontend/tailwind.config.cjs' }),
         require('autoprefixer'),
     ])
     .webpackConfig({
         resolve: {
             extensions: ['.js', '.jsx', '.ts', '.tsx'],
-        },
-        module: {
-            rules: [
-                {
-                    test: /\.tsx?$/,
-                    loader: 'ts-loader',
-                    exclude: /node_modules/,
-                },
-            ],
         },
     })
     .setPublicPath('public')
