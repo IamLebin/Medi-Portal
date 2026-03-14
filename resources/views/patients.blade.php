@@ -53,7 +53,7 @@
 
     <!-- Patients Table -->
     <div class="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
-        @if($patients->isEmpty())
+        @if(collect($patients)->isEmpty())
             <div class="p-24 text-center space-y-4">
                 <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto">
                     <svg class="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -79,7 +79,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-50">
-                        @foreach($patients as $patient)
+                        @foreach(collect($patients) as $patient)
                             <tr class="group hover:bg-slate-50/50 transition-colors cursor-pointer">
                                 <td class="px-10 py-6">
                                     <div class="flex items-center gap-4">
