@@ -22,7 +22,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 Route::post('/chat', [ChatController::class, 'conversation']);
+Route::post('/generate-soap', [ChatController::class, 'generateSoap']);
 
-// React App API Routes
 Route::apiResource('consultations', ConsultationController::class);
 Route::apiResource('patients', PatientController::class);

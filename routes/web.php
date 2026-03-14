@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\ConsultationController;
+use App\Http\Controllers\Api\PatientController;
 
 $patients = [
     [
@@ -111,7 +113,11 @@ Route::get('/consultations/new', function () use ($patients) {
 })->name('consultations.create');
 
 Route::post('/consultations', function () {
-    return redirect()->route('consultations.index');
+    // Delegate to the API controller, which validates and returns a mock response.
+    // In production this would persist to the database.
+    $controller = new ConsultationController();
+    $controller->store(request());
+    return redirect()->route('consultations.index')->with('success', 'Consultation saved successfully.');
 })->name('consultations.store');
 
 Route::get('/consultations/{id}', function ($id) use ($consultations) {
