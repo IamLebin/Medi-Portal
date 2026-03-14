@@ -377,6 +377,8 @@ Save Notes
     const uploadTranscriptStatus = document.getElementById('upload-transcript-status');
     const csrfTokenMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfTokenMeta ? csrfTokenMeta.getAttribute('content') : '';
+    const appBasePath = "{{ request()->getBasePath() }}";
+    const generateSoapApiUrl = (appBasePath ? appBasePath : '') + '/api/generate-soap';
 
     const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = SpeechRecognitionClass ? new SpeechRecognitionClass() : null;
@@ -564,7 +566,7 @@ Save Notes
 
       statusLabel.textContent = 'Generating SOAP note...';
 
-      const soapRes = await fetch('/api/generate-soap', {
+      const soapRes = await fetch(generateSoapApiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

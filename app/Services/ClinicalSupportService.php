@@ -80,7 +80,7 @@ class ClinicalSupportService
                             'content' => $userContent,
                         ],
                     ],
-                    'max_tokens' => 508,
+                    'max_completion_tokens' => 508,
                     'temperature' => 0.1,
                     'top_p' => 0.9,
                 ]
