@@ -38,3 +38,5 @@ Route::get('/reports/patient/{id}', [ReportController::class, 'showPatientReport
 Route::get('/settings', function () {
     return view('settings');
 })->name('settings');
+
+Route::get('/report-patient-log', [ReportController::class, 'patientLog'])->name('report-patient-log');
