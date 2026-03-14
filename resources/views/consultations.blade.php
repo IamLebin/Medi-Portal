@@ -83,7 +83,7 @@
                 <input
                     type="text"
                     x-model="search"
-                    placeholder="Search by patient name or clinical ID..."
+                    placeholder="Search by patient name or consultation ID..."
                     class="w-full pl-12 pr-4 py-4 bg-white border border-slate-200 rounded-[1.5rem] text-sm focus:ring-2 focus:ring-indigo-500 outline-none shadow-sm"
                 />
             </div>
