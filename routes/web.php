@@ -94,17 +94,127 @@ $consultations = [
 |
 */
 
-Route::get('/', function () use ($consultations) {
-    return view('dashboard', ['consultations' => collect($consultations)]);
-})->name('dashboard');
+Route::get('/consultations', function () use ($consultations, $patients) {
 
-Route::get('/dashboard', function () {
-    return redirect()->route('dashboard');
-});
+    $upcomingPatients = collect([
+        [
+            'id'           => 1,
+            'patient_name' => 'Sarah Johnson',
+            'time'         => '09:00 AM',
+            'wait_label'   => 'In 10 minutes',
+            'type'         => 'Follow-up',
+            'status'       => 'Scheduled',
+            'allergies'    => ['Penicillin'],
+        ],
+        [
+            'id'           => 2,
+            'patient_name' => 'Robert Miller',
+            'time'         => '10:30 AM',
+            'wait_label'   => 'In 1 hour',
+            'type'         => 'Check-up',
+            'status'       => 'Scheduled',
+            'allergies'    => [],
+        ],
+        [
+            'id'           => 3,
+            'patient_name' => 'Elena Rodriguez',
+            'time'         => '11:15 AM',
+            'wait_label'   => 'In 2 hours',
+            'type'         => 'New Patient',
+            'status'       => 'Scheduled',
+            'allergies'    => ['Sulfa drugs', 'Shellfish'],
+        ],
+        [
+            'id'           => 4,
+            'patient_name' => 'Marcus Chen',
+            'time'         => '01:00 PM',
+            'wait_label'   => 'In 3 hours',
+            'type'         => 'Follow-up',
+            'status'       => 'Scheduled',
+            'allergies'    => [],
+        ],
+        [
+            'id'           => 5,
+            'patient_name' => 'Priya Patel',
+            'time'         => '02:30 PM',
+            'wait_label'   => 'In 4 hours',
+            'type'         => 'Check-up',
+            'status'       => 'Scheduled',
+            'allergies'    => ['Latex'],
+        ],
+    ]);
 
-Route::get('/consultations', function () use ($consultations) {
-    return view('consultations', ['consultations' => collect($consultations)]);
+    return view('consultations', [
+        'consultations'    => collect($consultations),
+        'upcomingPatients' => $upcomingPatients,
+    ]);
 })->name('consultations.index');
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+Route::get('/', function () use ($consultations, $patients) {
+
+    $upcomingPatients = collect([
+        [
+            'id'           => 1,
+            'patient_name' => 'Sarah Johnson',
+            'time'         => '09:00 AM',
+            'wait_label'   => 'In 10 minutes',
+            'type'         => 'Follow-up',
+            'status'       => 'Scheduled',
+            'allergies'    => ['Penicillin'],
+        ],
+        [
+            'id'           => 2,
+            'patient_name' => 'Robert Miller',
+            'time'         => '10:30 AM',
+            'wait_label'   => 'In 1 hour',
+            'type'         => 'Check-up',
+            'status'       => 'Urgent',
+            'allergies'    => [],
+        ],
+        [
+            'id'           => 3,
+            'patient_name' => 'Elena Rodriguez',
+            'time'         => '11:15 AM',
+            'wait_label'   => 'In 2 hours',
+            'type'         => 'New Patient',
+            'status'       => 'Scheduled',
+            'allergies'    => ['Sulfa drugs', 'Shellfish'],
+        ],
+        [
+            'id'           => 4,
+            'patient_name' => 'Marcus Chen',
+            'time'         => '01:00 PM',
+            'wait_label'   => 'In 3 hours',
+            'type'         => 'Follow-up',
+            'status'       => 'Ready for Review',
+            'allergies'    => [],
+        ],
+        [
+            'id'           => 5,
+            'patient_name' => 'Priya Patel',
+            'time'         => '02:30 PM',
+            'wait_label'   => 'In 4 hours',
+            'type'         => 'Check-up',
+            'status'       => 'Scheduled',
+            'allergies'    => ['Latex'],
+        ],
+    ]);
+
+    $stats = [
+        'completed_today'  => collect($consultations)->where('status', 'completed')->count(),
+        'urgent_count'     => $upcomingPatients->where('status', 'Urgent')->count(),
+        'upcoming_today'   => $upcomingPatients->count(),
+        'avg_wait_minutes' => 18,
+    ];
+
+    $criticalInsight = $upcomingPatients->where('status', 'Urgent')->isNotEmpty()
+        ? $upcomingPatients->where('status', 'Urgent')->count() . ' urgent patient(s) require immediate attention: '
+          . $upcomingPatients->where('status', 'Urgent')->pluck('patient_name')->join(', ') . '.'
+        : null;
+
+    return view('dashboard', compact('upcomingPatients', 'stats', 'criticalInsight', 'patients', 'consultations'));
+})->name('dashboard');
 
 Route::get('/consultations/new', function () use ($patients) {
     return view('new-consultation', ['patients' => $patients]);
