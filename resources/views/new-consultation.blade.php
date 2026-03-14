@@ -441,6 +441,38 @@
             </form>
         </div>
     </div>
+    <!-- AI Loading Overlay -->
+    <div id="ai-loading-overlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-[2rem] shadow-2xl p-10 flex flex-col items-center gap-6 max-w-sm w-full mx-4">
+            <div class="relative flex items-center justify-center w-20 h-20">
+                <svg class="absolute inset-0 w-20 h-20 animate-spin text-indigo-200" viewBox="0 0 80 80" fill="none">
+                    <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="6"/>
+                </svg>
+                <svg class="absolute inset-0 w-20 h-20 animate-spin text-indigo-600" style="animation-duration:1.1s" viewBox="0 0 80 80" fill="none">
+                    <path d="M40 6 A34 34 0 0 1 74 40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+                </svg>
+                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                </svg>
+            </div>
+            <div class="text-center space-y-2">
+                <p class="text-lg font-bold text-slate-900">AI is analyzing...</p>
+                <p id="ai-loading-step" class="text-sm text-slate-500">Reading consultation transcript</p>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                <div id="ai-loading-bar" class="h-1.5 rounded-full bg-indigo-500 transition-all duration-700" style="width:10%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Success Toast -->
+    <div id="ai-success-toast" class="hidden fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-emerald-600 text-white px-5 py-4 rounded-2xl shadow-2xl text-sm font-semibold max-w-xs">
+        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+        </svg>
+        <span id="ai-success-msg">SOAP note generated — all fields filled!</span>
+        <button onclick="document.getElementById('ai-success-toast').classList.add('hidden')" class="ml-2 opacity-70 hover:opacity-100">&times;</button>
+    </div>
 </div>
 @endsection
 
@@ -719,37 +751,42 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const generateSoapFromTranscript = async () => {
         if (!finalTranscript.trim()) {
-            if (statusLabel) {
-                statusLabel.textContent = 'No speech transcript yet. Speak first, then stop recording.';
-            }
+            if (statusLabel) statusLabel.textContent = 'No speech transcript yet. Speak first, then stop recording.';
             return;
         }
 
-        if (statusLabel) {
-            statusLabel.textContent = 'Generating SOAP note...';
-        }
+        if (statusLabel) statusLabel.textContent = 'Sending transcript to AI...';
+        showAiOverlay('Reading recorded transcript\u2026', 15);
 
-        const response = await fetch('/api/generate-soap', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json',
-            },
-            credentials: 'same-origin',
-            body: JSON.stringify({ transcript: finalTranscript.trim() }),
-        });
+        try {
+            setTimeout(() => updateAiOverlay('Sending to AI model\u2026', 35), 600);
+            setTimeout(() => updateAiOverlay('Generating SOAP note\u2026', 60), 1800);
+            setTimeout(() => updateAiOverlay('Parsing AI response\u2026', 85), 3200);
 
-        const rawText = await response.text();
-        let payload = {};
-        try { payload = rawText ? JSON.parse(rawText) : {}; } catch (e) { throw new Error('Server returned an invalid response. Check backend logs.'); }
-        if (!response.ok) {
-            throw new Error(payload.message || 'SOAP generation failed.');
-        }
+            const response = await fetch('/api/generate-soap', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ transcript: finalTranscript.trim() }),
+            });
 
-        fillSoapFields(payload);
-        if (statusLabel) {
-            statusLabel.textContent = 'SOAP note generated from live speech transcript.';
+            updateAiOverlay('Filling form fields\u2026', 95);
+            const rawText = await response.text();
+            let payload = {};
+            try { payload = rawText ? JSON.parse(rawText) : {}; } catch (e) { throw new Error('Server returned an invalid response. Check backend logs.'); }
+            if (!response.ok) throw new Error(payload.message || 'SOAP generation failed.');
+
+            fillSoapFields(payload);
+            hideAiOverlay();
+            if (statusLabel) statusLabel.textContent = 'SOAP note generated from live speech transcript.';
+            showAiToast('\u2728 AI filled SOAP fields from your recording.');
+        } catch (err) {
+            showAiError(err.message);
+            if (statusLabel) statusLabel.textContent = 'AI processing failed. ' + err.message;
         }
     };
 
@@ -956,6 +993,34 @@ document.addEventListener('DOMContentLoaded', function () {
     ensureTranscriptDisplay();
 });
 
+function showAiOverlay(step, progress) {
+    document.getElementById('ai-loading-overlay').classList.remove('hidden');
+    document.getElementById('ai-loading-step').textContent = step;
+    document.getElementById('ai-loading-bar').style.width = progress + '%';
+}
+function updateAiOverlay(step, progress) {
+    document.getElementById('ai-loading-step').textContent = step;
+    document.getElementById('ai-loading-bar').style.width = progress + '%';
+}
+function hideAiOverlay() {
+    document.getElementById('ai-loading-overlay').classList.add('hidden');
+}
+function showAiToast(msg) {
+    const toast = document.getElementById('ai-success-toast');
+    document.getElementById('ai-success-msg').textContent = msg || 'Done!';
+    toast.classList.remove('hidden');
+    setTimeout(() => toast.classList.add('hidden'), 5000);
+}
+function showAiError(msg) {
+    hideAiOverlay();
+    const toast = document.getElementById('ai-success-toast');
+    toast.classList.remove('bg-emerald-600');
+    toast.classList.add('bg-rose-600');
+    document.getElementById('ai-success-msg').textContent = '\u26a0 ' + msg;
+    toast.classList.remove('hidden');
+    setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('bg-rose-600'); toast.classList.add('bg-emerald-600'); }, 6000);
+}
+
 async function analyzeWithAI() {
     const btn = document.getElementById('ai-analyze-btn');
     const chiefComplaint = document.getElementById('chief_complaint')?.value?.trim() ?? '';
@@ -973,14 +1038,18 @@ async function analyzeWithAI() {
     ].filter(Boolean).join('\n');
 
     if (!combined) {
-        alert('Please fill in at least one of Chief Complaint, Symptoms, or Doctor Notes before analyzing.');
+        showAiError('Please fill in at least one field or record a transcript before analyzing.');
         return;
     }
 
     btn.disabled = true;
-    btn.textContent = 'Analyzing...';
+    showAiOverlay('Reading consultation data…', 15);
 
     try {
+        setTimeout(() => updateAiOverlay('Sending to AI model…', 35), 600);
+        setTimeout(() => updateAiOverlay('Generating SOAP note…', 60), 1800);
+        setTimeout(() => updateAiOverlay('Parsing AI response…', 85), 3200);
+
         const res = await fetch('/api/generate-soap', {
             method: 'POST',
             headers: {
@@ -992,26 +1061,33 @@ async function analyzeWithAI() {
             body: JSON.stringify({ transcript: combined }),
         });
 
+        updateAiOverlay('Filling form fields…', 95);
         const rawText = await res.text();
         let data = {};
-        try { data = rawText ? JSON.parse(rawText) : {}; } catch (e) { throw new Error('Server returned an invalid response. Check backend logs.'); }
+        try { data = rawText ? JSON.parse(rawText) : {}; } catch (e) { throw new Error('Server returned an invalid response.'); }
         if (!res.ok) throw new Error(data.message ?? 'SOAP generation failed.');
 
         const soap = data.soap ?? {};
-        if (soap.subjective)  document.getElementById('soap_subjective').value  = soap.subjective;
-        if (soap.objective)   document.getElementById('soap_objective').value   = soap.objective;
-        if (soap.assessment)  document.getElementById('soap_assessment').value  = soap.assessment;
-        if (soap.plan)        document.getElementById('soap_plan').value        = soap.plan;
-
-        if (data.chief_complaint && !document.getElementById('chief_complaint').value)
-            document.getElementById('chief_complaint').value = data.chief_complaint;
-        if (data.symptoms && !document.getElementById('symptoms').value)
-            document.getElementById('symptoms').value = data.symptoms;
-        if (manualNotes && !doctorNotes) {
+        let filled = [];
+        if (soap.subjective)  { document.getElementById('soap_subjective').value  = soap.subjective;  filled.push('Subjective'); }
+        if (soap.objective)   { document.getElementById('soap_objective').value   = soap.objective;   filled.push('Objective'); }
+        if (soap.assessment)  { document.getElementById('soap_assessment').value  = soap.assessment;  filled.push('Assessment'); }
+        if (soap.plan)        { document.getElementById('soap_plan').value        = soap.plan;        filled.push('Plan'); }
+        if (data.chief_complaint && !document.getElementById('chief_complaint').value) { document.getElementById('chief_complaint').value = data.chief_complaint; filled.push('Chief Complaint'); }
+        if (data.symptoms && !document.getElementById('symptoms').value) { document.getElementById('symptoms').value = data.symptoms; filled.push('Symptoms'); }
+        if (data.vitals) {
+            if (data.vitals.blood_pressure && !document.getElementById('blood_pressure').value) { document.getElementById('blood_pressure').value = data.vitals.blood_pressure; filled.push('BP'); }
+            if (data.vitals.heart_rate && !document.getElementById('heart_rate').value) { document.getElementById('heart_rate').value = data.vitals.heart_rate; filled.push('HR'); }
+            if (data.vitals.temperature && !document.getElementById('temperature').value) { document.getElementById('temperature').value = data.vitals.temperature; filled.push('Temp'); }
+        }
+        if (manualNotes && !document.getElementById('doctor_notes').value) {
             document.getElementById('doctor_notes').value = manualNotes;
         }
+
+        hideAiOverlay();
+        showAiToast('\u2728 AI filled: ' + (filled.length ? filled.join(', ') : 'SOAP fields') + '.');
     } catch (err) {
-        alert('AI analysis failed: ' + err.message);
+        showAiError(err.message);
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg> AI Analyze';
