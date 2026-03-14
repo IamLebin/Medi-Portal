@@ -2,151 +2,124 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Consultation;
+use App\Models\Patient;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 
 class ReportController extends Controller
 {
-    protected $patients = [
-        [
-            'id' => 1022,
-            'name' => 'Sarah Johnson',
-            'gender' => 'Female',
-            'age' => 29,
-            'allergies' => 'Penicillin',
-            'blood_type' => 'A+',
-            'last_visit' => '2024-01-10',
-        ],
-        [
-            'id' => 5502,
-            'name' => 'Robert Miller',
-            'gender' => 'Male',
-            'age' => 48,
-            'allergies' => 'None',
-            'blood_type' => 'O+',
-            'last_visit' => '2024-01-08',
-        ],
-        [
-            'id' => 5503,
-            'name' => 'Elena Rodriguez',
-            'gender' => 'Female',
-            'age' => 35,
-            'allergies' => 'Sulfa drugs',
-            'blood_type' => 'B+',
-            'last_visit' => '2024-01-05',
-        ],
-    ];
+    private function mapPatient(Patient $patient): array
+    {
+        $dob = $patient->dob ? Carbon::parse($patient->dob) : null;
+        $lastVisit = $patient->last_visit ? Carbon::parse($patient->last_visit) : now();
 
-    protected $consultations = [
-        [
-            'id' => 1,
-            'patient_name' => 'Sarah Johnson',
-            'status' => 'completed',
-            'date' => '2024-01-15',
-            'time' => '09:00',
-            'duration' => '30 min',
-            'chief_complaint' => 'Hypertension',
-            'doctor_notes' => 'Patient condition stable.',
-            'blood_pressure' => '118/76',
-            'heart_rate' => '72',
-            'temperature' => '36.7',
-        ],
-        [
-            'id' => 2,
-            'patient_name' => 'Robert Miller',
-            'status' => 'Ready for Review',
-            'date' => '2024-01-14',
-            'time' => '11:30',
-            'duration' => '45 min',
-            'chief_complaint' => 'BP spikes',
-            'doctor_notes' => 'Adjusted dosage and advised logs.',
-            'blood_pressure' => '142/88',
-            'heart_rate' => '78',
-            'temperature' => '36.9',
-        ],
-        [
-            'id' => 3,
-            'patient_name' => 'Elena Rodriguez',
-            'status' => 'Urgent',
-            'date' => '2024-01-13',
-            'time' => '14:00',
-            'duration' => '35 min',
-            'chief_complaint' => 'Shortness of breath',
-            'doctor_notes' => 'Respiratory symptoms improved.',
-            'blood_pressure' => '126/82',
-            'heart_rate' => '82',
-            'temperature' => '37.2',
-        ],
-    ];
+        return [
+            'id' => $patient->id,
+            'display_id' => str_pad((string) $patient->id, 4, '0', STR_PAD_LEFT),
+            'name' => $patient->name,
+            'gender' => $patient->gender ?? 'Unknown',
+            'age' => $dob ? $dob->age : 0,
+            'ic_number' => $patient->ic_number,
+            'phonenumber' => $patient->phonenumber,
+            'dob' => $patient->dob ? Carbon::parse($patient->dob)->format('Y-m-d') : null,
+            'allergies' => $patient->allergies ?? 'None',
+            'blood_type' => $patient->blood_type ?? 'Unknown',
+            'last_visit' => $lastVisit->format('Y-m-d'),
+            'phone' => $patient->phonenumber,
+            'height' => $patient->height,
+            'weight' => $patient->weight,
+        ];
+    }
 
-    protected $patientSymptoms = [
-        1022 => ['Headache', 'Dizziness'],
-        5502 => ['High BP', 'Fatigue'],
-        5503 => ['Shortness of breath', 'Cough'],
-    ];
+    private function mapConsultation(Consultation $consultation): array
+    {
+        $consultation->loadMissing('patient');
+        $consultationDate = $consultation->consultation_date ?? $consultation->created_at ?? now();
 
-    protected $aiConditions = [
-        1022 => ['Hypertension', 'Stress'],
-        5502 => ['Hypertension', 'Diabetes'],
-        5503 => ['Asthma', 'Allergy'],
-    ];
+        return [
+            'id' => $consultation->id,
+            'patient_id' => $consultation->patient_id,
+            'patient_name' => optional($consultation->patient)->name ?? 'Unknown Patient',
+            'status' => $consultation->status ?? 'scheduled',
+            'date' => Carbon::parse($consultationDate)->format('Y-m-d'),
+            'time' => Carbon::parse($consultationDate)->format('H:i'),
+            'duration' => $consultation->duration ?? '30 min',
+            'chief_complaint' => $consultation->chief_complaint ?? ($consultation->subjective ?? 'General consultation'),
+            'doctor_notes' => $consultation->doctor_notes ?? $consultation->raw_transcript ?? '',
+            'blood_pressure' => $consultation->blood_pressure,
+            'heart_rate' => $consultation->heart_rate,
+            'temperature' => $consultation->temperature,
+            'symptoms' => $consultation->symptoms ?? '',
+            'assessment' => $consultation->assessment ?? '',
+            'subjective' => $consultation->subjective ?? '',
+            'objective' => $consultation->objective ?? '',
+            'plan' => $consultation->plan ?? '',
+        ];
+    }
 
-    protected $soap = [
-        1022 => [
-            'subjective' => 'Patient reports occasional headaches.',
-            'objective' => 'BP: 118/76, HR: 72',
-            'assessment' => 'Hypertension stable.',
-            'plan' => 'Continue meds, monitor daily.',
-        ],
-        5502 => [
-            'subjective' => 'Patient feels fatigued.',
-            'objective' => 'BP: 142/88, HR: 78',
-            'assessment' => 'BP spikes noted.',
-            'plan' => 'Adjust meds, daily BP logs.',
-        ],
-        5503 => [
-            'subjective' => 'Patient reports shortness of breath.',
-            'objective' => 'BP: 126/82, HR: 82',
-            'assessment' => 'Respiratory symptoms improved.',
-            'plan' => 'Monitor, follow-up in 1 month.',
-        ],
-    ];
+    private function patients(): array
+    {
+        return Patient::query()
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Patient $patient) => $this->mapPatient($patient))
+            ->values()
+            ->all();
+    }
+
+    private function consultations(): array
+    {
+        return Consultation::with('patient')
+            ->latest('consultation_date')
+            ->latest()
+            ->get()
+            ->map(fn (Consultation $consultation) => $this->mapConsultation($consultation))
+            ->values()
+            ->all();
+    }
 
     public function index()
     {
-        $totalConsultations = count($this->consultations);
-        $completed = collect($this->consultations)->where('status', 'completed')->count();
-        $completionRate = $totalConsultations ? round(($completed / $totalConsultations) * 100) : 0;
-        $today = date('Y-m-d');
-        $consultationsToday = collect($this->consultations)
-        ->where('date', $today)
-        ->count();
+        $consultations = $this->consultations();
+        $patients = $this->patients();
 
-        $categories = collect($this->consultations)->groupBy('chief_complaint')->map->count();
+        $totalConsultations = count($consultations);
+        $completed = collect($consultations)->filter(fn ($consultation) => strtolower((string) $consultation['status']) === 'completed')->count();
+        $completionRate = $totalConsultations ? round(($completed / $totalConsultations) * 100) : 0;
+        $today = now()->toDateString();
+        $consultationsToday = collect($consultations)->where('date', $today)->count();
+        $categories = collect($consultations)
+            ->groupBy(fn ($consultation) => $consultation['chief_complaint'] ?: 'Unspecified')
+            ->map->count();
 
         return view('reports', [
             'totalConsultations' => $totalConsultations,
             'completionRate' => $completionRate,
             'consultationsToday' => $consultationsToday,
             'categories' => $categories,
-            'patients' => $this->patients,
-            'consultations' => $this->consultations,
+            'patients' => $patients,
+            'consultations' => $consultations,
         ]);
     }
 
     public function exportPdf()
     {
-        $totalConsultations = count($this->consultations);
-        $completed = collect($this->consultations)->where('status', 'completed')->count();
+        $consultations = $this->consultations();
+        $patients = $this->patients();
+        $totalConsultations = count($consultations);
+        $completed = collect($consultations)->filter(fn ($consultation) => strtolower((string) $consultation['status']) === 'completed')->count();
         $completionRate = $totalConsultations ? round(($completed / $totalConsultations) * 100) : 0;
-        $categories = collect($this->consultations)->groupBy('chief_complaint')->map->count();
+        $categories = collect($consultations)
+            ->groupBy(fn ($consultation) => $consultation['chief_complaint'] ?: 'Unspecified')
+            ->map->count();
 
         $pdf = Pdf::loadView('reports-pdf', [
             'totalConsultations' => $totalConsultations,
             'completionRate' => $completionRate,
             'categories' => $categories,
-            'patients' => $this->patients,
-            'consultations' => $this->consultations,
+            'patients' => $patients,
+            'consultations' => $consultations,
         ]);
 
         return $pdf->download('ehr-report.pdf');
@@ -154,35 +127,71 @@ class ReportController extends Controller
 
     public function showPatientReport($id)
     {
-        $patient = collect($this->patients)->firstWhere('id', (int)$id);
-        if (!$patient) abort(404);
+        $patientModel = Patient::findOrFail($id);
+        $patient = $this->mapPatient($patientModel);
 
-        return view('reports.patient-report', [
+        $consultations = Consultation::query()
+            ->where('patient_id', $patientModel->id)
+            ->latest('consultation_date')
+            ->latest()
+            ->get();
+
+        $patientSymptoms = $consultations
+            ->pluck('symptoms')
+            ->filter()
+            ->flatMap(fn ($symptoms) => preg_split('/\s*,\s*/', $symptoms))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $aiConditions = $consultations
+            ->pluck('assessment')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $latestConsultation = $consultations->first();
+        $soap = [
+            'subjective' => optional($latestConsultation)->subjective ?? 'N/A',
+            'objective' => optional($latestConsultation)->objective ?? 'N/A',
+            'assessment' => optional($latestConsultation)->assessment ?? 'N/A',
+            'plan' => optional($latestConsultation)->plan ?? 'N/A',
+        ];
+
+        return view('patient-report', [
             'patient' => $patient,
-            'patientSymptoms' => $this->patientSymptoms,
-            'aiConditions' => $this->aiConditions,
-            'soap' => $this->soap,
+            'patientSymptoms' => [$patient['id'] => $patientSymptoms],
+            'aiConditions' => [$patient['id'] => $aiConditions],
+            'soap' => [$patient['id'] => $soap],
         ]);
     }
 
     public function patientLog()
-{
-    return view('report-patient-log', [
-        'patients' => $this->patients
-    ]);
-}
+    {
+        return view('report-patient-log', [
+            'patients' => $this->patients(),
+        ]);
+    }
 
     public function patientsList()
     {
-        return view('patients', ['patients' => $this->patients]);
+        return view('patients', [
+            'patients' => $this->patients(),
+        ]);
     }
 
     public function showPatientProfile($id)
     {
-        $patient = collect($this->patients)->firstWhere('id', (int)$id);
-        if (!$patient) abort(404);
-
-        $consultations = collect($this->consultations)->filter(fn($c) => $c['patient_name'] === $patient['name']);
+        $patientModel = Patient::findOrFail($id);
+        $patient = $this->mapPatient($patientModel);
+        $consultations = Consultation::with('patient')
+            ->where('patient_id', $patientModel->id)
+            ->latest('consultation_date')
+            ->latest()
+            ->get()
+            ->map(fn (Consultation $consultation) => $this->mapConsultation($consultation));
 
         return view('patient-profile', [
             'patient' => $patient,

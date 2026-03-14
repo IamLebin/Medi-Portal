@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Consultation;
 
 class Patient extends Model
 {
@@ -18,13 +17,17 @@ class Patient extends Model
         'gender',
         'dob',
         'allergies',
+        'height',
+        'weight',
+        'blood_type',
+        'last_visit',
     ];
 
     protected $casts = [
         'dob' => 'date',
+        'last_visit' => 'date',
     ];
 
-    // Map database column names to the frontend shape.
     protected $appends = [
         'contact',
     ];

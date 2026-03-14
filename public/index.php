@@ -1,6 +1,5 @@
 <?php
 
-// If not an API request, continue with normal Laravel bootstrap
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 

@@ -19,7 +19,7 @@
 
       <div class="flex gap-3">
         @if($isEditing)
-          <form method="POST" action="{{ route('consultations.update', $consultation->id) }}" class="inline">
+          <form id="consultation-edit-form" method="POST" action="{{ route('consultations.update', $consultation->id) }}" class="inline">
             @csrf
             @method('PUT')
             <input type="hidden" name="data" value="{{ json_encode($editData) }}">
@@ -78,7 +78,7 @@
               @endif
             </span>
             @if($isEditing)
-              <select name="status" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" value="{{ $editData['status'] ?? $consultation->status }}">
+              <select form="consultation-edit-form" name="status" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" value="{{ $editData['status'] ?? $consultation->status }}">
                 <option value="Completed" {{ ($editData['status'] ?? $consultation->status) == 'Completed' ? 'selected' : '' }}>Completed</option>
                 <option value="Follow-up Required" {{ ($editData['status'] ?? $consultation->status) == 'Follow-up Required' ? 'selected' : '' }}>Follow-up Required</option>
                 <option value="Pending Results" {{ ($editData['status'] ?? $consultation->status) == 'Pending Results' ? 'selected' : '' }}>Pending Results</option>
@@ -98,6 +98,7 @@
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Date</div>
             <input
               type="date"
+              form="consultation-edit-form"
               name="date"
               class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500"
               value="{{ $editData['date'] ?? $consultation->consultation_date->format('Y-m-d') }}"
@@ -107,6 +108,7 @@
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Time</div>
             <input
               type="time"
+              form="consultation-edit-form"
               name="time"
               class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500"
               value="{{ $editData['time'] ?? $consultation->consultation_date->format('H:i') }}"
@@ -160,6 +162,7 @@
             @if($isEditing)
               <input
                 type="text"
+                form="consultation-edit-form"
                 name="chief_complaint"
                 class="w-full p-5 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-slate-900"
                 value="{{ $editData['chief_complaint'] ?? $consultation->chief_complaint }}"
@@ -186,6 +189,7 @@
                 @if($isEditing)
                   <input
                     type="text"
+                    form="consultation-edit-form"
                     name="blood_pressure"
                     class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-center outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
                     value="{{ $editData['blood_pressure'] ?? $consultation->blood_pressure }}"
@@ -199,6 +203,7 @@
                 @if($isEditing)
                   <input
                     type="text"
+                    form="consultation-edit-form"
                     name="heart_rate"
                     class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-center outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
                     value="{{ $editData['heart_rate'] ?? $consultation->heart_rate }}"
@@ -212,6 +217,7 @@
                 @if($isEditing)
                   <input
                     type="text"
+                    form="consultation-edit-form"
                     name="temperature"
                     class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-center outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
                     value="{{ $editData['temperature'] ?? $consultation->temperature }}"
@@ -239,6 +245,7 @@
               <div class="text-sm font-bold text-slate-600 uppercase tracking-widest">Subjective</div>
               @if($isEditing)
                 <textarea
+                  form="consultation-edit-form"
                   name="soap_subjective"
                   class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 min-h-[120px] font-medium text-slate-700"
                   placeholder="Patient's reported symptoms and concerns..."
@@ -253,6 +260,7 @@
               <div class="text-sm font-bold text-slate-600 uppercase tracking-widest">Objective</div>
               @if($isEditing)
                 <textarea
+                  form="consultation-edit-form"
                   name="soap_objective"
                   class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 min-h-[120px] font-medium text-slate-700"
                   placeholder="Clinical observations and measurements..."
@@ -267,6 +275,7 @@
               <div class="text-sm font-bold text-slate-600 uppercase tracking-widest">Assessment</div>
               @if($isEditing)
                 <textarea
+                  form="consultation-edit-form"
                   name="soap_assessment"
                   class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 min-h-[120px] font-medium text-slate-700"
                   placeholder="Diagnosis and clinical assessment..."
@@ -281,6 +290,7 @@
               <div class="text-sm font-bold text-slate-600 uppercase tracking-widest">Plan</div>
               @if($isEditing)
                 <textarea
+                  form="consultation-edit-form"
                   name="soap_plan"
                   class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 min-h-[120px] font-medium text-slate-700"
                   placeholder="Treatment plan and follow-up..."
@@ -306,6 +316,7 @@
           </div>
           @if($isEditing)
             <textarea
+              form="consultation-edit-form"
               name="doctor_notes"
               class="w-full p-8 bg-slate-50 border border-slate-200 rounded-[2rem] outline-none focus:ring-2 focus:ring-indigo-500 min-h-[250px] font-medium text-slate-700 leading-relaxed"
               placeholder="Additional clinical notes and observations..."
@@ -329,6 +340,7 @@
           </div>
           @if($isEditing)
             <textarea
+              form="consultation-edit-form"
               name="transcript"
               class="w-full p-8 bg-slate-50 border border-slate-200 rounded-[2rem] outline-none focus:ring-2 focus:ring-indigo-500 min-h-[250px] italic font-medium text-slate-600 leading-relaxed"
               placeholder="AI-generated consultation transcript..."
@@ -355,6 +367,7 @@
           </div>
           @if($isEditing)
             <textarea
+              form="consultation-edit-form"
               name="symptoms"
               class="w-full p-6 bg-slate-50 border border-slate-200 rounded-[2rem] outline-none focus:ring-2 focus:ring-indigo-500 min-h-[150px] font-bold text-indigo-900"
               placeholder="List identified symptoms, separated by commas..."

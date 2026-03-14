@@ -53,7 +53,7 @@
 
                 <div id="patient-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     @foreach($patients ?? [] as $patient)
-                        <label class="relative" data-patient-item data-patient-name="{{ strtolower($patient['name']) }}">
+                        <label class="relative" data-patient-item data-patient-name="{{ strtolower($patient['name']) }}" data-patient-display-name="{{ $patient['name'] }}">
                             <input
                                 type="radio"
                                 name="patient_id"
@@ -395,13 +395,16 @@
             <div class="bg-white p-8 rounded-[2rem] max-w-md w-full mx-4 space-y-6">
                 <h3 class="text-xl font-bold text-slate-900">Add New Patient</h3>
 
-                <form class="space-y-4">
+                <form method="POST" action="{{ route('patients.store') }}" class="space-y-4">
+                    @csrf
                     <div class="space-y-2">
                         <label class="text-sm font-bold text-slate-700">Full Name</label>
                         <input
                             type="text"
+                            name="name"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="Enter patient name"
+                            required
                         />
                     </div>
 
@@ -410,13 +413,14 @@
                             <label class="text-sm font-bold text-slate-700">Date of Birth</label>
                             <input
                                 type="date"
+                                name="dob"
                                 class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
                             />
                         </div>
 
                         <div class="space-y-2">
                             <label class="text-sm font-bold text-slate-700">Gender</label>
-                            <select class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <select name="gender" class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" required>
                                 <option>Male</option>
                                 <option>Female</option>
                                 <option>Other</option>
@@ -425,11 +429,33 @@
                     </div>
 
                     <div class="space-y-2">
-                        <label class="text-sm font-bold text-slate-700">Contact</label>
+                        <label class="text-sm font-bold text-slate-700">IC Number</label>
+                        <input
+                            type="text"
+                            name="ic_number"
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                            placeholder="e.g. 901234-56-7890"
+                        />
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-slate-700">Phone Number</label>
                         <input
                             type="tel"
+                            name="contact"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                            placeholder="Phone number"
+                            placeholder="e.g. +60 12-345 6789"
+                            required
+                        />
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-slate-700">Allergies</label>
+                        <input
+                            type="text"
+                            name="allergies"
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                            placeholder="Optional"
                         />
                     </div>
 
@@ -489,6 +515,13 @@
     @push('scripts')
     <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const shouldOpenAddPatientModal = @json(request()->boolean('open_add_patient'));
+        const addPatientModal = document.getElementById('add-patient-modal');
+
+        if (shouldOpenAddPatientModal && addPatientModal) {
+            addPatientModal.classList.remove('hidden');
+        }
+
         const patientSearchInput = document.getElementById('patient_search');
         const patientItems = Array.from(document.querySelectorAll('[data-patient-item]'));
         const patientSearchEmpty = document.getElementById('patient-search-empty');
@@ -688,8 +721,16 @@
             }
         };
 
+        const getSelectedPatientName = () => {
+            const selected = document.querySelector('input[name="patient_id"]:checked');
+            const patientCard = selected ? selected.closest('[data-patient-item]') : null;
+
+            return patientCard?.getAttribute('data-patient-display-name') || '';
+        };
+
         const postGenerateSoap = window.postGenerateSoap = async (transcriptValue) => {
             const attemptNotes = [];
+            const patientName = getSelectedPatientName();
 
             for (const endpoint of generateSoapApiCandidates) {
                 try {
@@ -701,7 +742,7 @@
                             'Accept': 'application/json',
                         },
                         credentials: 'same-origin',
-                        body: JSON.stringify({ transcript: transcriptValue }),
+                        body: JSON.stringify({ transcript: transcriptValue, patient_name: patientName }),
                     });
 
                     const rawText = await response.text();

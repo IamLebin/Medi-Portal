@@ -14,7 +14,7 @@
     <!-- Patient Summary -->
     <div class="bg-white p-8 rounded-2xl shadow-sm flex flex-col md:flex-row gap-8 items-start">
         <div class="flex-1 space-y-4">
-            <p class="text-sm font-medium">ID: #PX-{{ 1000 + $patient['id'] }} • {{ $patient['gender'] }}</p>
+            <p class="text-sm font-medium">ID: #{{ $patient['display_id'] ?? str_pad($patient['id'], 4, '0', STR_PAD_LEFT) }} • {{ $patient['gender'] }}</p>
             <p class="text-sm font-medium">Age: {{ $patient['age'] }}</p>
             <p class="text-sm font-medium">Blood Type: {{ $patient['blood_type'] }}</p>
             <p class="text-sm font-medium">Allergies: {{ $patient['allergies'] ?? 'None' }}</p>

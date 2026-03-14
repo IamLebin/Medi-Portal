@@ -92,8 +92,8 @@ class ChatController extends Controller
         $verify   = config('services.flextoken_gateway.verify_ssl', true);
         $caBundle = config('services.flextoken_gateway.ca_bundle');
         $isMock   = config('services.flextoken_gateway.mock', true);
+        $geminiApiKey = config('services.gemini.api_key');
 
-        // Temporary runtime config verification log for hackathon debugging.
         Log::info('Flextoken runtime config (generateSoap)', [
             'base_url' => $baseUrl,
             'chat_path' => $chatPath,
@@ -106,118 +106,183 @@ class ChatController extends Controller
             'transcript_length' => strlen($validated['transcript'] ?? ''),
         ]);
 
-        $patientCtx = ! empty($validated['patient_name'])
-            ? ' Patient: ' . $validated['patient_name'] . '.'
-            : '';
-
-        $systemPrompt = 'You are a medical documentation assistant.' . $patientCtx
-            . ' Analyze the consultation transcript and generate the full consultation form content.'
-            . ' Respond ONLY with valid JSON (no markdown) containing these keys:'
-            . ' soap (object with subjective, objective, assessment, plan strings),'
-            . ' symptoms (string), summary (string), chief_complaint (string),'
-            . ' doctor_notes (string),'
-            . ' vitals (object with blood_pressure, heart_rate, temperature strings).'
-            . ' If data is not stated explicitly, infer conservatively from the transcript or return an empty string.';
-
-        // Return a structured fallback when in mock mode or credentials are missing
-        if ($isMock || empty($baseUrl) || empty($token)) {
+        if ($isMock) {
             return response()->json([
-                'soap' => [
-                    'subjective' => 'Patient presents with: ' . $validated['transcript'],
-                    'objective'  => 'Vitals and examination findings pending.',
-                    'assessment' => 'Assessment pending physician review.',
-                    'plan'       => 'Follow standard clinical protocol and schedule follow-up.',
-                ],
-                'symptoms'        => 'See transcript.',
-                'summary'         => $validated['transcript'],
-                'chief_complaint' => 'See transcript.',
-                'doctor_notes'    => 'AI summary generated from transcript: ' . $validated['transcript'],
-                'vitals'          => ['blood_pressure' => '', 'heart_rate' => '', 'temperature' => ''],
-            ]);
+                'message' => 'AI analysis is disabled because FLEXTOKEN_GATEWAY_MOCK is enabled.',
+            ], 503);
         }
 
         try {
-            $requestPayload = [
-                'model'       => $model,
-                'messages'    => [
-                    ['role' => 'system', 'content' => $systemPrompt],
-                    ['role' => 'user', 'content' => 'Generate a SOAP note from this transcript: ' . $validated['transcript']],
-                ],
-                'temperature' => 0.3,
-                'max_completion_tokens' => 800,
-            ];
-
-            $httpResponse = $this->flextokenHttpClient()
-                ->withToken($token)
-                ->acceptJson()
-                ->post(rtrim($baseUrl, '/') . $chatPath, $requestPayload);
-
-            $rawBody = (string) $httpResponse->body();
-            if (trim($rawBody) === '') {
-                Log::error('generateSoap: empty response body from provider', [
-                    'status' => $httpResponse->status(),
-                ]);
-
-                return response()->json([
-                    'message' => 'AI provider returned an empty response body.',
-                    'status' => $httpResponse->status(),
-                ], 502);
+            if (! empty($baseUrl) && ! empty($token)) {
+                return response()->json($this->generateSoapWithFlextoken($validated));
             }
 
-            $responseData = $httpResponse->json();
-            if (! is_array($responseData)) {
-                return response()->json([
-                    'message' => 'AI provider returned non-JSON response.',
-                    'status' => $httpResponse->status(),
-                    'raw_preview' => substr($rawBody, 0, 400),
-                ], 502);
-            }
-
-            if (! $httpResponse->successful()) {
-                return response()->json([
-                    'message' => 'AI provider request failed.',
-                    'status' => $httpResponse->status(),
-                    'raw' => $responseData,
-                ], $httpResponse->status());
-            }
-
-            $aiText = $this->extractAssistantText($responseData);
-
-            if ($aiText !== '') {
-                $parsed = json_decode($aiText, true);
-                if (json_last_error() === JSON_ERROR_NONE && is_array($parsed) && isset($parsed['soap'])) {
-                    return response()->json($parsed);
-                }
-
-                if (preg_match('/\{[\s\S]*\}/', $aiText, $matches) === 1) {
-                    $extracted = json_decode($matches[0], true);
-                    if (json_last_error() === JSON_ERROR_NONE && is_array($extracted) && isset($extracted['soap'])) {
-                        return response()->json($extracted);
-                    }
-                }
+            if (! empty($geminiApiKey)) {
+                return response()->json($this->generateSoapWithGemini($validated));
             }
 
             return response()->json([
-                'soap' => [
-                    'subjective' => $aiText !== '' ? $aiText : 'Generated from transcript.',
-                    'objective'  => 'See raw AI response.',
-                    'assessment' => 'Physician review required.',
-                    'plan'       => 'Follow standard protocol.',
-                ],
-                'doctor_notes' => $aiText !== '' ? $aiText : 'Generated from transcript.',
-                'summary' => $validated['transcript'],
-                'chief_complaint' => '',
-                'symptoms' => '',
-                'vitals' => [
-                    'blood_pressure' => '',
-                    'heart_rate' => '',
-                    'temperature' => '',
-                ],
-            ]);
+                'message' => 'AI provider is not configured. Set FLEXTOKEN_BEARER_TOKEN or GEMINI_API_KEY in the environment.',
+            ], 503);
         } catch (\Throwable $e) {
             Log::error('generateSoap error: ' . $e->getMessage());
             return response()->json(['message' => 'SOAP generation error: ' . $e->getMessage()], 500);
         }
+    }
+
+    private function generateSoapWithFlextoken(array $validated): array
+    {
+        $baseUrl = config('services.flextoken_gateway.base_url');
+        $token = config('services.flextoken_gateway.bearer_token');
+        $model = config('services.flextoken_gateway.model', 'qwen2.5');
+        $chatPath = config('services.flextoken_gateway.chat_path', '/chat/completions');
+
+        $requestPayload = [
+            'model' => $model,
+            'messages' => [
+                ['role' => 'system', 'content' => $this->buildSoapSystemPrompt($validated['patient_name'] ?? null)],
+                ['role' => 'user', 'content' => $this->buildSoapUserPrompt($validated['transcript'])],
+            ],
+            'temperature' => 0.1,
+            'top_p' => 0.9,
+            'max_completion_tokens' => 508,
+        ];
+
+        $httpResponse = $this->flextokenHttpClient()
+            ->withToken($token)
+            ->acceptJson()
+            ->post(rtrim($baseUrl, '/') . $chatPath, $requestPayload);
+
+        $rawBody = (string) $httpResponse->body();
+        if (trim($rawBody) === '') {
+            throw new RuntimeException('AI provider returned an empty response body.');
+        }
+
+        $responseData = $httpResponse->json();
+        if (! is_array($responseData)) {
+            throw new RuntimeException('AI provider returned non-JSON response.');
+        }
+
+        if (! $httpResponse->successful()) {
+            throw new RuntimeException('AI provider request failed with status ' . $httpResponse->status() . '.');
+        }
+
+        $aiText = $this->extractAssistantText($responseData);
+        $parsed = $this->parseStructuredAiPayload($aiText);
+        if ($parsed === null) {
+            throw new RuntimeException('AI provider returned content that could not be parsed into the required JSON schema.');
+        }
+
+        return $parsed;
+    }
+
+    private function generateSoapWithGemini(array $validated): array
+    {
+        $apiKey = config('services.gemini.api_key');
+        $model = config('services.gemini.model', 'gemini-2.0-flash');
+        $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+        $timeout = (int) config('services.gemini.timeout', 60);
+
+        $url = $baseUrl . '/models/' . $model . ':generateContent?key=' . urlencode((string) $apiKey);
+
+        $response = Http::timeout($timeout)
+            ->acceptJson()
+            ->post($url, [
+                'contents' => [[
+                    'parts' => [[
+                        'text' => $this->buildSoapSystemPrompt($validated['patient_name'] ?? null) . "\n\n" . $this->buildSoapUserPrompt($validated['transcript']),
+                    ]],
+                ]],
+                'generationConfig' => [
+                    'temperature' => 0.2,
+                    'responseMimeType' => 'application/json',
+                ],
+            ]);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Gemini request failed with status ' . $response->status() . '.');
+        }
+
+        $payload = $response->json();
+        if (! is_array($payload)) {
+            throw new RuntimeException('Gemini returned non-JSON response.');
+        }
+
+        $aiText = (string) data_get($payload, 'candidates.0.content.parts.0.text', '');
+        $parsed = $this->parseStructuredAiPayload($aiText);
+        if ($parsed === null) {
+            throw new RuntimeException('Gemini returned content that could not be parsed into the required JSON schema.');
+        }
+
+        return $parsed;
+    }
+
+    private function buildSoapSystemPrompt(?string $patientName = null): string
+    {
+        $patientContext = $patientName ? 'Patient name: ' . $patientName . '. ' : '';
+
+        return 'You are a medical documentation assistant. ' . $patientContext
+            . 'Analyze the consultation content and produce concise clinical documentation.'
+            . ' Summarize clinically relevant information instead of copying or paraphrasing the transcript line by line.'
+            . ' Infer conservatively only when medically reasonable; otherwise return an empty string for unknown values.'
+            . ' Respond with valid JSON only, without markdown fences or prose.';
+    }
+
+    private function buildSoapUserPrompt(string $transcript): string
+    {
+        return 'Analyze the following consultation transcript.'
+            . ' Return JSON with these keys: symptoms (string), summary (string), chief_complaint (string), doctor_notes (string),'
+            . ' vitals (object with blood_pressure, heart_rate, temperature strings),'
+            . ' soap (object with subjective, objective, assessment, plan strings).'
+            . ' Subjective should summarize patient-reported symptoms/history.'
+            . ' Objective should summarize observed findings, vitals, or exam facts only.'
+            . ' Assessment should contain the likely clinical impression.'
+            . ' Plan should contain follow-up, treatment, tests, and instructions.'
+            . ' Do not paste large transcript excerpts into any field.'
+            . "\n\nTranscript:\n" . $transcript;
+    }
+
+    private function parseStructuredAiPayload(string $aiText): ?array
+    {
+        $trimmed = trim($aiText);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $parsed = json_decode($trimmed, true);
+        if (json_last_error() === JSON_ERROR_NONE && is_array($parsed) && isset($parsed['soap'])) {
+            return $this->normalizeSoapPayload($parsed);
+        }
+
+        if (preg_match('/\{[\s\S]*\}/', $trimmed, $matches) === 1) {
+            $parsed = json_decode($matches[0], true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($parsed) && isset($parsed['soap'])) {
+                return $this->normalizeSoapPayload($parsed);
+            }
+        }
+
+        return null;
+    }
+
+    private function normalizeSoapPayload(array $payload): array
+    {
+        return [
+            'symptoms' => trim((string) ($payload['symptoms'] ?? '')),
+            'summary' => trim((string) ($payload['summary'] ?? '')),
+            'chief_complaint' => trim((string) ($payload['chief_complaint'] ?? '')),
+            'doctor_notes' => trim((string) ($payload['doctor_notes'] ?? ($payload['summary'] ?? ''))),
+            'vitals' => [
+                'blood_pressure' => trim((string) data_get($payload, 'vitals.blood_pressure', '')),
+                'heart_rate' => trim((string) data_get($payload, 'vitals.heart_rate', '')),
+                'temperature' => trim((string) data_get($payload, 'vitals.temperature', '')),
+            ],
+            'soap' => [
+                'subjective' => trim((string) data_get($payload, 'soap.subjective', '')),
+                'objective' => trim((string) data_get($payload, 'soap.objective', '')),
+                'assessment' => trim((string) data_get($payload, 'soap.assessment', '')),
+                'plan' => trim((string) data_get($payload, 'soap.plan', '')),
+            ],
+        ];
     }
 
     private function flextokenHttpClient(): PendingRequest
