@@ -143,12 +143,17 @@
                 <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="text-xl font-bold text-slate-900 tracking-tight">Manual Notes</h3>
-                            <p class="text-sm text-slate-500 mt-1">Add or adjust findings while recording continues.</p>
+                            <h3 class="text-xl font-bold text-slate-900 tracking-tight">AI Findings Summary</h3>
+                            <p class="text-sm text-slate-500 mt-1">Generated from the transcript after AI analysis.</p>
                         </div>
-                        <button id="syncNotesBtn" type="button" class="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-100">Sync To Doctor Notes</button>
+                        <span class="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-sm border border-indigo-100">AI Only</span>
                     </div>
-                    <textarea id="manualNotesTextarea" class="w-full min-h-[12rem] px-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none" placeholder="Enter your clinical observations, follow-up items, and bedside notes here..."></textarea>
+                    <textarea id="manualNotesTextarea" readonly class="w-full min-h-[12rem] px-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm text-slate-700 outline-none resize-none cursor-default" placeholder="AI will summarize the consultation here after transcript analysis."></textarea>
+
+                    <div class="pt-2 border-t border-slate-100">
+                        <label for="ai-result-debug" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">AI Raw Result Preview</label>
+                        <textarea id="ai-result-debug" readonly class="w-full min-h-[10rem] px-4 py-3 bg-slate-900 text-emerald-300 border border-slate-700 rounded-2xl text-xs font-mono outline-none resize-none" placeholder="Raw/parsed AI output will appear here for debugging..."></textarea>
+                    </div>
                 </div>
             </div>
 
@@ -193,14 +198,23 @@
                         </div>
                     </div>
 
-                    <div class="pt-4 border-t border-slate-100 flex flex-col gap-3 sm:flex-row">
-                        <button id="primaryRecordingBtn" type="button" class="group flex-1 px-5 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 inline-flex items-center justify-center gap-3">
+                    <div class="pt-4 border-t border-slate-100 flex flex-col gap-3">
+                        <button id="primaryRecordingBtn" type="button" class="group w-full px-5 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 inline-flex items-center justify-center gap-3">
                             <span id="primaryRecordingIcon" class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 1v11m0 0a3 3 0 003-3V6a3 3 0 10-6 0v3a3 3 0 003 3zm0 0v4m-4 0h8"></path>
                                 </svg>
                             </span>
                             <span id="primaryRecordingText">Start Recording</span>
+                        </button>
+
+                        <button id="ai-analyze-btn" type="button" onclick="analyzeWithAI()" class="w-full px-5 py-4 bg-indigo-50 text-indigo-700 rounded-2xl font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-100 inline-flex items-center justify-center gap-3 shadow-sm">
+                            <span id="ai-analyze-icon" class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-indigo-600 border border-indigo-100">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+                                </svg>
+                            </span>
+                            <span id="ai-analyze-btn-text">AI Analyze</span>
                         </button>
                     </div>
                 </div>
@@ -210,19 +224,9 @@
         <!-- Clinical Notes -->
         <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-6">
             <div class="flex items-center justify-between">
-                <h3 class="text-xl font-bold text-slate-900 tracking-tight">Clinical Notes</h3>
-                <div class="flex items-center gap-2">
-                    <button
-                        type="button"
-                        id="ai-analyze-btn"
-                        onclick="analyzeWithAI()"
-                        class="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-100"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
-                        </svg>
-                        AI Analyze
-                    </button>
+                <div>
+                    <h3 class="text-xl font-bold text-slate-900 tracking-tight">Clinical Notes</h3>
+                    <p class="text-sm text-slate-500 mt-1">These fields are generated by AI from the live transcript.</p>
                 </div>
             </div>
 
@@ -234,8 +238,8 @@
                             name="chief_complaint"
                                 id="chief_complaint"
                             rows="3"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
-                            placeholder="Patient's main concern..."
+                            class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none resize-none"
+                            placeholder="AI will extract the chief complaint from the transcript..."
                         ></textarea>
                     </div>
 
@@ -245,8 +249,8 @@
                             name="symptoms"
                                 id="symptoms"
                             rows="4"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
-                            placeholder="Detailed symptoms description..."
+                            class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none resize-none"
+                            placeholder="AI will extract symptoms from the transcript..."
                         ></textarea>
                     </div>
                 </div>
@@ -258,8 +262,8 @@
                             name="doctor_notes"
                                 id="doctor_notes"
                             rows="7"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
-                            placeholder="Clinical observations and treatment plan..."
+                            class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none resize-none"
+                            placeholder="AI will generate doctor notes from the transcript..."
                         ></textarea>
                     </div>
                 </div>
@@ -268,7 +272,10 @@
 
         <!-- Vitals -->
         <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-6">
-            <h3 class="text-xl font-bold text-slate-900 tracking-tight">Vital Signs</h3>
+            <div>
+                <h3 class="text-xl font-bold text-slate-900 tracking-tight">Vital Signs</h3>
+                <p class="text-sm text-slate-500 mt-1">Auto-detected or inferred by AI from the transcript.</p>
+            </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div class="space-y-2">
@@ -277,8 +284,8 @@
                         type="text"
                         name="blood_pressure"
                         id="blood_pressure"
-                        class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                        placeholder="120/80"
+                        class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none"
+                        placeholder="AI-generated"
                     />
                 </div>
 
@@ -288,8 +295,8 @@
                         type="number"
                         name="heart_rate"
                         id="heart_rate"
-                        class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                        placeholder="72"
+                        class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none"
+                        placeholder="AI-generated"
                     />
                 </div>
 
@@ -300,8 +307,8 @@
                         step="0.1"
                         name="temperature"
                         id="temperature"
-                        class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                        placeholder="36.7"
+                        class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none"
+                        placeholder="AI-generated"
                     />
                 </div>
             </div>
@@ -309,7 +316,10 @@
 
         <!-- SOAP Notes -->
         <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-6">
-            <h3 class="text-xl font-bold text-slate-900 tracking-tight">SOAP Notes</h3>
+            <div>
+                <h3 class="text-xl font-bold text-slate-900 tracking-tight">SOAP Notes</h3>
+                <p class="text-sm text-slate-500 mt-1">Generated entirely by AI from the transcript.</p>
+            </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <div class="space-y-4">
@@ -319,8 +329,8 @@
                             name="subjective"
                                 id="soap_subjective"
                             rows="4"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
-                            placeholder="Patient's reported symptoms and history..."
+                            class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none resize-none"
+                            placeholder="AI-generated subjective findings..."
                         ></textarea>
                     </div>
 
@@ -330,8 +340,8 @@
                             name="objective"
                                 id="soap_objective"
                             rows="4"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
-                            placeholder="Clinical findings and observations..."
+                            class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none resize-none"
+                            placeholder="AI-generated objective findings..."
                         ></textarea>
                     </div>
                 </div>
@@ -343,8 +353,8 @@
                             name="assessment"
                                 id="soap_assessment"
                             rows="4"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
-                            placeholder="Diagnosis and clinical impression..."
+                            class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none resize-none"
+                            placeholder="AI-generated assessment..."
                         ></textarea>
                     </div>
 
@@ -354,8 +364,8 @@
                             name="plan"
                                 id="soap_plan"
                             rows="4"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
-                            placeholder="Treatment plan and follow-up..."
+                            class="w-full px-4 py-3 bg-slate-50/50 border border-slate-100 rounded-xl text-sm text-slate-700 outline-none resize-none"
+                            placeholder="AI-generated plan..."
                         ></textarea>
                     </div>
                 </div>
@@ -494,7 +504,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const transcriptPanel = document.getElementById('transcriptPanel');
     const transcriptPlaceholder = document.getElementById('transcriptPlaceholder');
     const manualNotesTextarea = document.getElementById('manualNotesTextarea');
-    const doctorNotesField = document.getElementById('doctor_notes');
     const transcriptField = document.getElementById('consultation_transcript');
     const audioReplayContainer = document.getElementById('audioReplayContainer');
     const recordedAudioPlayer = document.getElementById('recordedAudioPlayer');
@@ -503,7 +512,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const audioUploadInput = document.getElementById('audio-upload');
     const uploadFileName = document.getElementById('upload-file-name');
     const uploadTranscriptStatus = document.getElementById('upload-transcript-status');
-    const syncNotesBtn = document.getElementById('syncNotesBtn');
+    const aiResultDebugBox = document.getElementById('ai-result-debug');
     const bpField = document.getElementById('bp-field');
     const tempField = document.getElementById('temp-field');
     const subjectiveBox = document.getElementById('subjective-box');
@@ -671,6 +680,34 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
+    const setAiResultDebug = window.setAiResultDebug = (title, payload, rawText) => {
+        if (!aiResultDebugBox) {
+            return;
+        }
+
+        const lines = [];
+        lines.push('[' + new Date().toLocaleTimeString() + '] ' + title);
+
+        if (typeof rawText === 'string' && rawText.trim() !== '') {
+            lines.push('');
+            lines.push('--- RAW ---');
+            lines.push(rawText);
+        }
+
+        if (payload !== undefined) {
+            lines.push('');
+            lines.push('--- PARSED ---');
+            try {
+                lines.push(JSON.stringify(payload, null, 2));
+            } catch (error) {
+                lines.push(String(payload));
+            }
+        }
+
+        aiResultDebugBox.value = lines.join('\n');
+        aiResultDebugBox.scrollTop = 0;
+    };
+
     const extractSoapText = (payload) => {
         const soap = payload && payload.soap && typeof payload.soap === 'object' ? payload.soap : null;
         if (!soap) {
@@ -728,26 +765,51 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     const fillSoapFields = (data) => {
-        const soap = data.soap ?? {};
-        const subjective = document.getElementById('soap_subjective');
-        const objective = document.getElementById('soap_objective');
-        const assessment = document.getElementById('soap_assessment');
-        const plan = document.getElementById('soap_plan');
-        const chiefComplaint = document.getElementById('chief_complaint');
-        const symptoms = document.getElementById('symptoms');
+        console.log('DEBUG fillSoapFields received:', data);
 
-        if (subjective && soap.subjective) subjective.value = soap.subjective;
-        if (objective && soap.objective) objective.value = soap.objective;
-        if (assessment && soap.assessment) assessment.value = soap.assessment;
-        if (plan && soap.plan) plan.value = soap.plan;
-        if (chiefComplaint && data.chief_complaint && !chiefComplaint.value) chiefComplaint.value = data.chief_complaint;
-        if (symptoms && data.symptoms && !symptoms.value) symptoms.value = data.symptoms;
+        const soap = data.soap || {};
+        const mapping = {
+            'soap_subjective': soap.subjective,
+            'soap_objective': soap.objective,
+            'soap_assessment': soap.assessment,
+            'soap_plan': soap.plan,
+            'chief_complaint': data.chief_complaint || data.chiefComplaint,
+            'symptoms': data.symptoms || data.symptom,
+            'doctor_notes': data.doctor_notes || data.summary,
+            'blood_pressure': data.vitals?.blood_pressure,
+            'heart_rate': data.vitals?.heart_rate,
+            'temperature': data.vitals?.temperature,
+        };
 
-        const soapText = extractSoapText(data);
-        if (soapText && manualNotesTextarea && !manualNotesTextarea.value.trim()) {
-            manualNotesTextarea.value = soapText;
+        Object.keys(mapping).forEach((id) => {
+            const el = document.getElementById(id);
+            const value = mapping[id];
+
+            if (!el) {
+                console.error('ID Error: Element with ID "' + id + '" not found in HTML.');
+                return;
+            }
+
+            if (value !== undefined && value !== null && value !== '') {
+                el.value = value;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+
+        if (bpField && data.vitals?.blood_pressure) {
+            bpField.textContent = data.vitals.blood_pressure;
+        }
+        if (tempField && data.vitals?.temperature) {
+            tempField.textContent = data.vitals.temperature;
+        }
+
+        const summaryText = data.doctor_notes || data.summary || extractSoapText(data);
+        if (manualNotesTextarea && summaryText) {
+            manualNotesTextarea.value = summaryText;
         }
     };
+
+    window.fillSoapFields = fillSoapFields;
 
     const generateSoapFromTranscript = async () => {
         if (!finalTranscript.trim()) {
@@ -777,8 +839,26 @@ document.addEventListener('DOMContentLoaded', function () {
             updateAiOverlay('Filling form fields\u2026', 95);
             const rawText = await response.text();
             let payload = {};
-            try { payload = rawText ? JSON.parse(rawText) : {}; } catch (e) { throw new Error('Server returned an invalid response. Check backend logs.'); }
+            try {
+                payload = rawText ? JSON.parse(rawText) : {};
+            } catch (e) {
+                const match = (rawText || '').match(/\{[\s\S]*\}/);
+                if (match) {
+                    try {
+                        payload = JSON.parse(match[0]);
+                    } catch (nestedParseError) {
+                    }
+                }
+
+                if (!payload || Object.keys(payload).length === 0) {
+                    const preview = (rawText || '').slice(0, 220);
+                    throw new Error('Server returned invalid JSON. Preview: ' + (preview || '[empty body]'));
+                }
+            }
             if (!response.ok) throw new Error(payload.message || 'SOAP generation failed.');
+
+            console.log('AI Result (auto transcript flow):', payload);
+            setAiResultDebug('Auto transcript flow result', payload, rawText);
 
             fillSoapFields(payload);
             hideAiOverlay();
@@ -972,12 +1052,6 @@ document.addEventListener('DOMContentLoaded', function () {
         setUploadStatus('Upload transcript: preview only. Use Start Recording for live speech-to-text.');
     });
 
-    syncNotesBtn?.addEventListener('click', () => {
-        if (doctorNotesField && manualNotesTextarea) {
-            doctorNotesField.value = manualNotesTextarea.value.trim();
-        }
-    });
-
     patientSearchInput?.addEventListener('input', filterPatients);
 
     primaryBtn?.addEventListener('click', () => {
@@ -1023,29 +1097,65 @@ function showAiError(msg) {
 
 async function analyzeWithAI() {
     const btn = document.getElementById('ai-analyze-btn');
+    const btnText = document.getElementById('ai-analyze-btn-text');
+    const btnIcon = document.getElementById('ai-analyze-icon');
+    const transcript = document.getElementById('consultation_transcript')?.value?.trim()
+        ?? document.getElementById('transcript-display')?.value?.trim()
+        ?? '';
     const chiefComplaint = document.getElementById('chief_complaint')?.value?.trim() ?? '';
-    const symptoms       = document.getElementById('symptoms')?.value?.trim() ?? '';
-    const doctorNotes    = document.getElementById('doctor_notes')?.value?.trim() ?? '';
-    const transcript     = document.getElementById('consultation_transcript')?.value?.trim() ?? '';
-    const manualNotes    = document.getElementById('manualNotesTextarea')?.value?.trim() ?? '';
+    const symptoms = document.getElementById('symptoms')?.value?.trim() ?? '';
+    const doctorNotes = document.getElementById('doctor_notes')?.value?.trim() ?? '';
+    const manualNotes = document.getElementById('manualNotesTextarea')?.value?.trim() ?? '';
 
     const combined = [
-        transcript     && ('Transcript: ' + transcript),
+        transcript && ('Transcript: ' + transcript),
         chiefComplaint && ('Chief complaint: ' + chiefComplaint),
-        symptoms       && ('Symptoms: ' + symptoms),
-        doctorNotes    && ('Doctor notes: ' + doctorNotes),
-        manualNotes    && ('Manual notes: ' + manualNotes),
+        symptoms && ('Symptoms: ' + symptoms),
+        doctorNotes && ('Doctor notes: ' + doctorNotes),
+        manualNotes && ('AI findings summary: ' + manualNotes),
     ].filter(Boolean).join('\n');
 
     if (!combined) {
-        showAiError('Please fill in at least one field or record a transcript before analyzing.');
+        showAiError('Please record, type, or provide consultation context before analyzing.');
         return;
     }
 
     btn.disabled = true;
+    btn.classList.add('opacity-70', 'cursor-wait');
+    if (btnText) {
+        btnText.textContent = 'Generating SOAP...';
+    }
+    if (btnIcon) {
+        btnIcon.innerHTML = '<svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>';
+    }
     showAiOverlay('Reading consultation data…', 15);
 
     try {
+        const parseNestedAiPayload = (payload) => {
+            if (!payload || !payload.choices?.[0]?.message?.content) {
+                return payload;
+            }
+
+            const content = payload.choices[0].message.content;
+            if (typeof content !== 'string') {
+                return payload;
+            }
+
+            const trimmed = content.trim();
+            try {
+                return JSON.parse(trimmed);
+            } catch (error) {
+                const match = trimmed.match(/\{[\s\S]*\}/);
+                if (match) {
+                    try {
+                        return JSON.parse(match[0]);
+                    } catch (nestedError) {
+                    }
+                }
+                return payload;
+            }
+        };
+
         setTimeout(() => updateAiOverlay('Sending to AI model…', 35), 600);
         setTimeout(() => updateAiOverlay('Generating SOAP note…', 60), 1800);
         setTimeout(() => updateAiOverlay('Parsing AI response…', 85), 3200);
@@ -1063,26 +1173,43 @@ async function analyzeWithAI() {
 
         updateAiOverlay('Filling form fields…', 95);
         const rawText = await res.text();
+        console.log('DEBUG: Raw Response from Server:', rawText);
+
         let data = {};
-        try { data = rawText ? JSON.parse(rawText) : {}; } catch (e) { throw new Error('Server returned an invalid response.'); }
+        try {
+            data = rawText ? JSON.parse(rawText) : {};
+        } catch (e) {
+            const match = (rawText || '').match(/\{[\s\S]*\}/);
+            if (match) {
+                try {
+                    data = JSON.parse(match[0]);
+                } catch (nestedParseError) {
+                }
+            }
+
+            if (!data || Object.keys(data).length === 0) {
+                const preview = (rawText || '').slice(0, 220);
+                throw new Error('Server returned invalid JSON. Preview: ' + (preview || '[empty body]'));
+            }
+        }
         if (!res.ok) throw new Error(data.message ?? 'SOAP generation failed.');
 
-        const soap = data.soap ?? {};
+        const finalData = data.soap ? data : parseNestedAiPayload(data);
+        console.log('AI Result (manual analyze flow):', finalData);
+        setAiResultDebug('Manual analyze flow result', finalData, rawText);
+
         let filled = [];
-        if (soap.subjective)  { document.getElementById('soap_subjective').value  = soap.subjective;  filled.push('Subjective'); }
-        if (soap.objective)   { document.getElementById('soap_objective').value   = soap.objective;   filled.push('Objective'); }
-        if (soap.assessment)  { document.getElementById('soap_assessment').value  = soap.assessment;  filled.push('Assessment'); }
-        if (soap.plan)        { document.getElementById('soap_plan').value        = soap.plan;        filled.push('Plan'); }
-        if (data.chief_complaint && !document.getElementById('chief_complaint').value) { document.getElementById('chief_complaint').value = data.chief_complaint; filled.push('Chief Complaint'); }
-        if (data.symptoms && !document.getElementById('symptoms').value) { document.getElementById('symptoms').value = data.symptoms; filled.push('Symptoms'); }
-        if (data.vitals) {
-            if (data.vitals.blood_pressure && !document.getElementById('blood_pressure').value) { document.getElementById('blood_pressure').value = data.vitals.blood_pressure; filled.push('BP'); }
-            if (data.vitals.heart_rate && !document.getElementById('heart_rate').value) { document.getElementById('heart_rate').value = data.vitals.heart_rate; filled.push('HR'); }
-            if (data.vitals.temperature && !document.getElementById('temperature').value) { document.getElementById('temperature').value = data.vitals.temperature; filled.push('Temp'); }
-        }
-        if (manualNotes && !document.getElementById('doctor_notes').value) {
-            document.getElementById('doctor_notes').value = manualNotes;
-        }
+        fillSoapFields(finalData);
+        if (finalData.soap?.subjective) filled.push('Subjective');
+        if (finalData.soap?.objective) filled.push('Objective');
+        if (finalData.soap?.assessment) filled.push('Assessment');
+        if (finalData.soap?.plan) filled.push('Plan');
+        if (finalData.chief_complaint || finalData.chiefComplaint) filled.push('Chief Complaint');
+        if (finalData.symptoms || finalData.symptom) filled.push('Symptoms');
+        if (finalData.doctor_notes || finalData.summary) filled.push('Doctor Notes');
+        if (finalData.vitals?.blood_pressure) filled.push('BP');
+        if (finalData.vitals?.heart_rate) filled.push('HR');
+        if (finalData.vitals?.temperature) filled.push('Temp');
 
         hideAiOverlay();
         showAiToast('\u2728 AI filled: ' + (filled.length ? filled.join(', ') : 'SOAP fields') + '.');
@@ -1090,7 +1217,13 @@ async function analyzeWithAI() {
         showAiError(err.message);
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg> AI Analyze';
+        btn.classList.remove('opacity-70', 'cursor-wait');
+        if (btnText) {
+            btnText.textContent = 'AI Analyze';
+        }
+        if (btnIcon) {
+            btnIcon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>';
+        }
     }
 }
 </script>

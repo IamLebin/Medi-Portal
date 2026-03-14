@@ -99,18 +99,37 @@ class ChatController extends Controller
         $baseUrl  = config('services.flextoken_gateway.base_url');
         $token    = config('services.flextoken_gateway.bearer_token');
         $model    = config('services.flextoken_gateway.model', 'qwen2.5');
+        $chatPath = config('services.flextoken_gateway.chat_path', '/chat/completions');
+        $timeout  = (int) config('services.flextoken_gateway.timeout', 60);
+        $verify   = config('services.flextoken_gateway.verify_ssl', true);
+        $caBundle = config('services.flextoken_gateway.ca_bundle');
         $isMock   = config('services.flextoken_gateway.mock', true);
+
+        // Temporary runtime config verification log for hackathon debugging.
+        Log::info('Flextoken runtime config (generateSoap)', [
+            'base_url' => $baseUrl,
+            'chat_path' => $chatPath,
+            'model' => $model,
+            'timeout' => $timeout,
+            'verify_ssl' => $verify,
+            'ca_bundle' => $caBundle,
+            'mock' => $isMock,
+            'token_suffix' => is_string($token) && $token !== '' ? substr($token, -6) : null,
+            'transcript_length' => strlen($validated['transcript'] ?? ''),
+        ]);
 
         $patientCtx = ! empty($validated['patient_name'])
             ? ' Patient: ' . $validated['patient_name'] . '.'
             : '';
 
         $systemPrompt = 'You are a medical documentation assistant.' . $patientCtx
-            . ' From the consultation transcript generate a SOAP note.'
+            . ' Analyze the consultation transcript and generate the full consultation form content.'
             . ' Respond ONLY with valid JSON (no markdown) containing these keys:'
             . ' soap (object with subjective, objective, assessment, plan strings),'
             . ' symptoms (string), summary (string), chief_complaint (string),'
-            . ' vitals (object with blood_pressure, heart_rate, temperature strings).';
+            . ' doctor_notes (string),'
+            . ' vitals (object with blood_pressure, heart_rate, temperature strings).'
+            . ' If data is not stated explicitly, infer conservatively from the transcript or return an empty string.';
 
         // Return a structured fallback when in mock mode or credentials are missing
         if ($isMock || empty($baseUrl) || empty($token)) {
@@ -124,14 +143,22 @@ class ChatController extends Controller
                 'symptoms'        => 'See transcript.',
                 'summary'         => $validated['transcript'],
                 'chief_complaint' => 'See transcript.',
+                'doctor_notes'    => 'AI summary generated from transcript: ' . $validated['transcript'],
                 'vitals'          => ['blood_pressure' => '', 'heart_rate' => '', 'temperature' => ''],
             ]);
         }
 
         try {
-            $httpResponse = Http::withHeaders([
+            $verifyOption = $verify;
+            if ($verify && is_string($caBundle) && trim($caBundle) !== '') {
+                $verifyOption = $caBundle;
+            }
+
+            $httpResponse = Http::withOptions([
+                'verify' => $verifyOption,
+            ])->withHeaders([
                 'Authorization' => 'Bearer ' . $token,
-            ])->timeout(30)->post(rtrim($baseUrl, '/') . '/chat/completions', [
+            ])->timeout($timeout)->post(rtrim($baseUrl, '/') . $chatPath, [
                 'model'       => $model,
                 'messages'    => [
                     ['role' => 'system', 'content' => $systemPrompt],
@@ -165,6 +192,8 @@ class ChatController extends Controller
                     'assessment' => 'Physician review required.',
                     'plan'       => 'Follow standard protocol.',
                 ],
+                'doctor_notes' => $aiText ?: 'Generated from transcript.',
+                'summary' => $validated['transcript'],
             ]);
         } catch (\Exception $e) {
             Log::error('generateSoap error: ' . $e->getMessage());

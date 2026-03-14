@@ -41,6 +41,10 @@ return [
         'base_url' => env('FLEXTOKEN_BASE_URL'),
         'bearer_token' => env('FLEXTOKEN_BEARER_TOKEN'),
         'model' => env('FLEXTOKEN_MODEL', 'qwen2.5'),
+        'chat_path' => env('FLEXTOKEN_CHAT_PATH', '/chat/completions'),
+        'timeout' => env('FLEXTOKEN_TIMEOUT', 60),
+        'verify_ssl' => env('FLEXTOKEN_VERIFY_SSL', true),
+        'ca_bundle' => env('FLEXTOKEN_CA_BUNDLE'),
         'mock' => env('FLEXTOKEN_GATEWAY_MOCK', true),
     ],
 

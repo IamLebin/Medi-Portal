@@ -50,12 +50,24 @@ class ClinicalSupportService
     public function getClinicalAnalysis(string $userContent): ?array
     {
         try {
-            $response = Http::withHeaders([
+            $chatPath = config('services.flextoken_gateway.chat_path', '/chat/completions');
+            $timeout = (int) config('services.flextoken_gateway.timeout', 60);
+            $verify = config('services.flextoken_gateway.verify_ssl', true);
+            $caBundle = config('services.flextoken_gateway.ca_bundle');
+
+            $verifyOption = $verify;
+            if ($verify && is_string($caBundle) && trim($caBundle) !== '') {
+                $verifyOption = $caBundle;
+            }
+
+            $response = Http::withOptions([
+                'verify' => $verifyOption,
+            ])->withHeaders([
                 'Authorization' => 'Bearer ' . config('services.flextoken_gateway.bearer_token'),
                 'Content-Type' => 'application/json',
                 'Accept' => 'application/json',
-            ])->timeout(30)->post(
-                rtrim((string) config('services.flextoken_gateway.base_url'), '/') . '/chat/completions',
+            ])->timeout($timeout)->post(
+                rtrim((string) config('services.flextoken_gateway.base_url'), '/') . $chatPath,
                 [
                     'model' => config('services.flextoken_gateway.model', 'qwen2.5'),
                     'messages' => [
