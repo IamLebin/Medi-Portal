@@ -1,99 +1,25 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
-$patients = [
-    [
-        'id' => 1022,
-        'name' => 'Sarah Johnson',
-        'gender' => 'Female',
-        'age' => 29,
-        'allergies' => 'Penicillin',
-        'height' => '5\'6"',
-        'weight' => '140 lbs',
-        'last_visit' => '2024-01-10',
-        'blood_type' => 'A+',
-        'phone' => '+1 (555) 234-5678',
-    ],
-    [
-        'id' => 5502,
-        'name' => 'Robert Miller',
-        'gender' => 'Male',
-        'age' => 48,
-        'allergies' => 'None',
-        'height' => '5\'10"',
-        'weight' => '180 lbs',
-        'last_visit' => '2024-01-08',
-        'blood_type' => 'O+',
-        'phone' => '+1 (555) 901-2345',
-    ],
-    [
-        'id' => 5503,
-        'name' => 'Elena Rodriguez',
-        'gender' => 'Female',
-        'age' => 35,
-        'allergies' => 'Sulfa drugs',
-        'height' => '5\'4"',
-        'weight' => '125 lbs',
-        'last_visit' => '2024-01-05',
-        'blood_type' => 'B+',
-        'phone' => '+1 (555) 345-6789',
-    ],
-];
-
-$consultations = [
-    [
-        'id' => 1,
-        'patient_name' => 'Sarah Johnson',
-        'status' => 'completed',
-        'date' => '2024-01-15',
-        'time' => '09:00',
-        'duration' => '30 min',
-        'chief_complaint' => 'Routine follow-up',
-        'doctor_notes' => 'Patient condition stable. Continue medication plan.',
-        'blood_pressure' => '118/76',
-        'heart_rate' => '72',
-        'temperature' => '36.7',
-    ],
-    [
-        'id' => 2,
-        'patient_name' => 'Robert Miller',
-        'status' => 'Ready for Review',
-        'date' => '2024-01-14',
-        'time' => '11:30',
-        'duration' => '45 min',
-        'chief_complaint' => 'Blood pressure spikes',
-        'doctor_notes' => 'Adjusted dosage and advised daily BP logs.',
-        'blood_pressure' => '142/88',
-        'heart_rate' => '78',
-        'temperature' => '36.9',
-    ],
-    [
-        'id' => 3,
-        'patient_name' => 'Elena Rodriguez',
-        'status' => 'Urgent',
-        'date' => '2024-01-13',
-        'time' => '14:00',
-        'duration' => '35 min',
-        'chief_complaint' => 'Shortness of breath',
-        'doctor_notes' => 'Respiratory symptoms improved after treatment.',
-        'blood_pressure' => '126/82',
-        'heart_rate' => '82',
-        'temperature' => '37.2',
-    ],
-];
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\Api\ConsultationController;
 
 /*
 |--------------------------------------------------------------------------
 | Web Routes
 |--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
 */
 
+// Dashboard and Home
+Route::get('/', function () {
+    return redirect()->route('dashboard');
+});
+
+Route::get('/dashboard', function () {
+    return view('dashboard', [
+        'consultations' => [],
+    ]);
+})->name('dashboard');
 Route::get('/consultations', function () use ($consultations, $patients) {
 
     $upcomingPatients = collect([
@@ -245,23 +171,27 @@ Route::get('/patients', function () use ($patients) {
 Route::get('/patients/{id}', function ($id) use ($patients, $consultations) {
     $patient = collect($patients)->firstWhere('id', (int) $id);
 
-    if (! $patient) {
-        abort(404);
-    }
+// Consultations
+Route::get('/consultations', [ConsultationController::class, 'index'])->name('consultations.index');
+Route::get('/consultations/new', [ConsultationController::class, 'create'])->name('consultations.create');
+Route::post('/consultations', [ConsultationController::class, 'store'])->name('consultations.store');
+Route::get('/consultations/{id}', [ConsultationController::class, 'show'])->name('consultations.show');
 
-    return view('patient-profile', [
-        'patient' => $patient,
-        'consultations' => collect($consultations),
-    ]);
-})->name('patients.show');
+// Patients
+Route::get('/patients', [ReportController::class, 'patientsList'])->name('patients.index');
+Route::get('/patients/{id}', [ReportController::class, 'showPatientProfile'])->name('patients.show');
 
-Route::get('/reports', function () {
-    return view('reports');
-})->name('reports');
+// Reports
+Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+Route::get('/reports/export', [ReportController::class, 'exportPdf'])->name('reports.export');
+Route::get('/reports/patient/{id}', [ReportController::class, 'showPatientReport'])->name('reports.patient.show');
 
+// Settings
 Route::get('/settings', function () {
     return view('settings');
 })->name('settings');
+
+Route::get('/report-patient-log', [ReportController::class, 'patientLog'])->name('report-patient-log');
 // Catch all route to serve the React SPA
 Route::get('/{any}', function () {
     return view('app');

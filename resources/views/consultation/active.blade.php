@@ -377,6 +377,8 @@ Save Notes
     const uploadTranscriptStatus = document.getElementById('upload-transcript-status');
     const csrfTokenMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfTokenMeta ? csrfTokenMeta.getAttribute('content') : '';
+    const appBasePath = "{{ request()->getBasePath() }}";
+    const generateSoapApiUrl = (appBasePath ? appBasePath : '') + '/api/generate-soap';
 
     const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = SpeechRecognitionClass ? new SpeechRecognitionClass() : null;
@@ -564,7 +566,7 @@ Save Notes
 
       statusLabel.textContent = 'Generating SOAP note...';
 
-      const soapRes = await fetch('/api/generate-soap', {
+      const soapRes = await fetch(generateSoapApiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -687,13 +689,16 @@ Save Notes
       recognition.maxAlternatives = 1;
 
       recognition.onresult = (event) => {
-        const transcript = Array.from(event.results)
-          .map((result) => result[0].transcript)
-          .join('');
-
-        finalTranscript = transcript;
+        let interimTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript + ' ';
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
         const transcriptTarget = ensureTranscriptDisplay();
-        transcriptTarget.value = transcript;
+        transcriptTarget.value = finalTranscript + interimTranscript;
         transcriptTarget.scrollTop = transcriptTarget.scrollHeight;
         processMockAI();
       };
@@ -707,12 +712,8 @@ Save Notes
 
       recognition.onend = () => {
         isListening = false;
-        if (shouldKeepListening) {
-          setTimeout(() => {
-            if (shouldKeepListening && !isListening) {
-              startListening();
-            }
-          }, 250);
+        if (shouldKeepListening && isRecording) {
+          try { recognition.start(); } catch (_) {}
         }
       };
 

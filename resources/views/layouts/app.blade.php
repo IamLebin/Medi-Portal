@@ -60,5 +60,10 @@
             @yield('content')
         </main>
     </div>
+        @stack('scripts')
 </body>
+
+<footer class="max-w-7xl mx-auto py-12 px-4 text-center">
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-[0.2em]">© {{ date('Y') }} MediPortal Clinical Systems</p>
+    </footer>
 </html>
