@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ReportController;
+
 
 $patients = [
     [
@@ -49,7 +51,7 @@ $consultations = [
         'date' => '2024-01-15',
         'time' => '09:00',
         'duration' => '30 min',
-        'chief_complaint' => 'Routine follow-up',
+        'chief_complaint' => 'Hypertension',
         'doctor_notes' => 'Patient condition stable. Continue medication plan.',
         'blood_pressure' => '118/76',
         'heart_rate' => '72',
@@ -87,11 +89,6 @@ $consultations = [
 |--------------------------------------------------------------------------
 | Web Routes
 |--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
 */
 
 Route::get('/', function () use ($consultations) {
@@ -124,10 +121,6 @@ Route::get('/consultations/{id}', function ($id) use ($consultations) {
     return view('consultation.active', ['consultation' => $consultation]);
 })->name('consultations.show');
 
-Route::get('/consultation/active', function () {
-    return view('consultation.active');
-});
-
 Route::get('/patients', function () use ($patients) {
     return view('patients', ['patients' => collect($patients)]);
 })->name('patients.index');
@@ -145,10 +138,33 @@ Route::get('/patients/{id}', function ($id) use ($patients, $consultations) {
     ]);
 })->name('patients.show');
 
-Route::get('/reports', function () {
-    return view('reports');
+// ---------- Reports Route ----------
+Route::get('/reports', function () use ($consultations) {
+
+    $totalConsultations = count($consultations);
+
+    $completed = collect($consultations)->where('status', 'completed')->count();
+
+    $completionRate = $totalConsultations > 0
+        ? round(($completed / $totalConsultations) * 100)
+        : 0;
+
+    $categories = collect($consultations)
+        ->groupBy('chief_complaint')
+        ->map->count();
+
+    return view('reports', [
+        'totalConsultations' => $totalConsultations,
+        'completionRate' => $completionRate,
+        'categories' => $categories,
+    ]);
+
 })->name('reports');
 
 Route::get('/settings', function () {
     return view('settings');
 })->name('settings');
+
+Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+
+Route::get('/reports/export', [ReportController::class, 'exportPdf'])->name('reports.export');
