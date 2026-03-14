@@ -279,7 +279,7 @@ if (strpos($request_uri, '/api/consultations') === 0) {
 </body>
 </html>';
 }
-} else {
+ else {
     // 404 for unknown routes
     http_response_code(404);
     echo json_encode(['error' => 'Endpoint not found']);
