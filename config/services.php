@@ -34,6 +34,14 @@ return [
         'key' => env('RAPIDAPI_KEY'),
         'host' => env('RAPIDAPI_HOST', 'chatgpt-42.p.rapidapi.com'),
         'url' => env('RAPIDAPI_URL', 'https://chatgpt-42.p.rapidapi.com/conversationgpt4-2'),
+        'model' => env('RAPIDAPI_MODEL'),
+    ],
+
+    'flextoken_gateway' => [
+        'base_url' => env('FLEXTOKEN_BASE_URL'),
+        'bearer_token' => env('FLEXTOKEN_BEARER_TOKEN'),
+        'model' => env('FLEXTOKEN_MODEL', 'qwen2.5'),
+        'mock' => env('FLEXTOKEN_GATEWAY_MOCK', true),
     ],
 
 ];

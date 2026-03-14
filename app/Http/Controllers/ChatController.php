@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ClinicalSupportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 class ChatController extends Controller
 {
@@ -92,27 +96,12 @@ class ChatController extends Controller
             'patient_name' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $apiKey = config('services.rapidapi.key');
-        $host   = config('services.rapidapi.host');
-        $url    = config('services.rapidapi.url');
+        $baseUrl  = config('services.flextoken_gateway.base_url');
+        $token    = config('services.flextoken_gateway.bearer_token');
+        $model    = config('services.flextoken_gateway.model', 'qwen2.5');
+        $isMock   = config('services.flextoken_gateway.mock', true);
 
-        // Return a structured fallback when no API key is configured
-        if (empty($apiKey)) {
-            return response()->json([
-                'soap' => [
-                    'subjective' => 'Patient presents with symptoms as described in the transcript.',
-                    'objective'  => 'Vitals and examination findings not automatically extracted.',
-                    'assessment' => 'Assessment pending physician review.',
-                    'plan'       => 'Follow standard clinical protocol and schedule follow-up.',
-                ],
-                'symptoms'        => 'See transcript.',
-                'summary'         => $validated['transcript'],
-                'chief_complaint' => 'See transcript.',
-                'vitals'          => ['blood_pressure' => '', 'heart_rate' => '', 'temperature' => ''],
-            ]);
-        }
-
-        $patientCtx   = ! empty($validated['patient_name'])
+        $patientCtx = ! empty($validated['patient_name'])
             ? ' Patient: ' . $validated['patient_name'] . '.'
             : '';
 
@@ -123,78 +112,78 @@ class ChatController extends Controller
             . ' symptoms (string), summary (string), chief_complaint (string),'
             . ' vitals (object with blood_pressure, heart_rate, temperature strings).';
 
-        $curl = curl_init();
-        curl_setopt_array($curl, [
-            CURLOPT_URL            => $url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING       => '',
-            CURLOPT_MAXREDIRS      => 10,
-            CURLOPT_TIMEOUT        => 30,
-            CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST  => 'POST',
-            CURLOPT_POSTFIELDS     => json_encode([
-                'messages' => [
-                    [
-                        'role'    => 'user',
-                        'content' => 'Generate a SOAP note from this transcript: ' . $validated['transcript'],
-                    ],
+        // Return a structured fallback when in mock mode or credentials are missing
+        if ($isMock || empty($baseUrl) || empty($token)) {
+            return response()->json([
+                'soap' => [
+                    'subjective' => 'Patient presents with: ' . $validated['transcript'],
+                    'objective'  => 'Vitals and examination findings pending.',
+                    'assessment' => 'Assessment pending physician review.',
+                    'plan'       => 'Follow standard clinical protocol and schedule follow-up.',
                 ],
-                'system_prompt' => $systemPrompt,
-                'temperature'   => 0.3,
-                'top_k'         => 3,
-                'top_p'         => 0.9,
-                'max_tokens'    => 512,
-                'web_access'    => false,
-            ]),
-            CURLOPT_HTTPHEADER => [
-                'Content-Type: application/json',
-                'x-rapidapi-host: ' . $host,
-                'x-rapidapi-key: '  . $apiKey,
-            ],
-        ]);
-
-        $response   = curl_exec($curl);
-        $err        = curl_error($curl);
-        $statusCode = curl_getinfo($curl, CURLINFO_HTTP_CODE) ?: 500;
-        curl_close($curl);
-
-        if ($err) {
-            return response()->json(['message' => 'cURL Error', 'error' => $err], 500);
+                'symptoms'        => 'See transcript.',
+                'summary'         => $validated['transcript'],
+                'chief_complaint' => 'See transcript.',
+                'vitals'          => ['blood_pressure' => '', 'heart_rate' => '', 'temperature' => ''],
+            ]);
         }
 
-        $decoded = json_decode($response, true);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            return response()->json(['message' => 'API returned a non-JSON response.'], 500);
-        }
+        try {
+            $httpResponse = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $token,
+            ])->timeout(30)->post(rtrim($baseUrl, '/') . '/chat/completions', [
+                'model'       => $model,
+                'messages'    => [
+                    ['role' => 'system', 'content' => $systemPrompt],
+                    ['role' => 'user',   'content' => 'Generate a SOAP note from this transcript: ' . $validated['transcript']],
+                ],
+                'temperature' => 0.3,
+                'max_tokens'  => 800,
+            ]);
 
-        // Extract AI text from common response shapes
-        $aiText = $decoded['result']
-            ?? ($decoded['choices'][0]['message']['content'] ?? '')
-            ?? (is_string($decoded) ? $decoded : '');
+            $aiText = $httpResponse->json('choices.0.message.content')
+                ?? $httpResponse->json('result')
+                ?? '';
 
-        if ($aiText) {
-            $parsed = json_decode($aiText, true);
-            if (json_last_error() === JSON_ERROR_NONE && isset($parsed['soap'])) {
-                return response()->json($parsed);
-            }
-            // Try extracting a JSON block embedded in prose text
-            if (preg_match('/\{.*\}/s', $aiText, $matches)) {
-                $extracted = json_decode($matches[0], true);
-                if (json_last_error() === JSON_ERROR_NONE && isset($extracted['soap'])) {
-                    return response()->json($extracted);
+            if ($aiText) {
+                $parsed = json_decode($aiText, true);
+                if (json_last_error() === JSON_ERROR_NONE && isset($parsed['soap'])) {
+                    return response()->json($parsed);
+                }
+                if (preg_match('/\{.*\}/s', $aiText, $matches)) {
+                    $extracted = json_decode($matches[0], true);
+                    if (json_last_error() === JSON_ERROR_NONE && isset($extracted['soap'])) {
+                        return response()->json($extracted);
+                    }
                 }
             }
-        }
 
-        // Wrap raw response in a SOAP structure as a last resort
-        return response()->json([
-            'soap' => [
-                'subjective' => $aiText ?: 'Generated from transcript.',
-                'objective'  => 'See raw AI response.',
-                'assessment' => 'Physician review required.',
-                'plan'       => 'Follow standard protocol.',
-            ],
-            'raw' => $decoded,
+            return response()->json([
+                'soap' => [
+                    'subjective' => $aiText ?: 'Generated from transcript.',
+                    'objective'  => 'See raw AI response.',
+                    'assessment' => 'Physician review required.',
+                    'plan'       => 'Follow standard protocol.',
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('generateSoap error: ' . $e->getMessage());
+            return response()->json(['message' => 'SOAP generation error: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function analyzeSymptoms(Request $request, ClinicalSupportService $clinicalSupportService): JsonResponse
+    {
+        $validated = $request->validate([
+            'symptoms' => ['required', 'string'],
         ]);
+
+        try {
+            return response()->json($clinicalSupportService->analyzeSymptoms($validated['symptoms']));
+        } catch (RuntimeException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], 502);
+        }
     }
 }

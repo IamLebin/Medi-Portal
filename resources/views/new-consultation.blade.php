@@ -123,13 +123,8 @@
                         </div>
                     </div>
 
-                    <div id="transcriptPanel" class="flex-1 p-8 bg-white overflow-y-auto">
-                        <div id="transcriptPlaceholder" class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-16">
-                            <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a7 7 0 11-14 0m14 0a7 7 0 00-14 0m14 0v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6"></path>
-                            </svg>
-                            <p class="font-medium">Transcript will appear here once recording starts.</p>
-                        </div>
+                    <div id="transcriptPanel" class="flex-1 p-4 bg-white overflow-y-auto">
+                        <textarea id="transcript-display" class="w-full h-full min-h-[18rem] bg-transparent border-none resize-none focus:ring-0 outline-none text-sm text-slate-700 leading-relaxed" placeholder="Start recording or type the consultation transcript directly here..."></textarea>
                     </div>
 
                     <div id="audioReplayContainer" class="px-8 py-6 border-t border-slate-100 bg-slate-50/70">
@@ -492,7 +487,12 @@ document.addEventListener('DOMContentLoaded', function () {
     let mediaRecorder = null;
     let recordedChunks = [];
     let finalTranscript = '';
-    let transcriptDisplay = null;
+    const transcriptDisplay = document.getElementById('transcript-display');
+    if (transcriptDisplay && transcriptField) {
+        transcriptDisplay.addEventListener('input', () => {
+            transcriptField.value = transcriptDisplay.value.trim();
+        });
+    }
     let recordingObjectUrl = null;
     let uploadedAudioUrl = null;
     let isRecording = false;
@@ -550,23 +550,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
-    const ensureTranscriptDisplay = () => {
-        if (transcriptDisplay) {
-            return transcriptDisplay;
-        }
-
-        transcriptPlaceholder?.classList.add('hidden');
-
-        const textarea = document.createElement('textarea');
-        textarea.id = 'transcript-display';
-        textarea.className = 'w-full min-h-[18rem] h-full bg-transparent border-none resize-none focus:ring-0 text-sm text-slate-700';
-        textarea.placeholder = 'Your speech appears here from microphone audio.';
-        textarea.readOnly = true;
-
-        transcriptPanel?.appendChild(textarea);
-        transcriptDisplay = textarea;
-        return textarea;
-    };
+    const ensureTranscriptDisplay = () => transcriptDisplay;
 
     const renderTranscript = (value) => {
         finalTranscript = value || '';
@@ -756,7 +740,9 @@ document.addEventListener('DOMContentLoaded', function () {
             body: JSON.stringify({ transcript: finalTranscript.trim() }),
         });
 
-        const payload = await response.json();
+        const rawText = await response.text();
+        let payload = {};
+        try { payload = rawText ? JSON.parse(rawText) : {}; } catch (e) { throw new Error('Server returned an invalid response. Check backend logs.'); }
         if (!response.ok) {
             throw new Error(payload.message || 'SOAP generation failed.');
         }
@@ -1006,7 +992,9 @@ async function analyzeWithAI() {
             body: JSON.stringify({ transcript: combined }),
         });
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = {};
+        try { data = rawText ? JSON.parse(rawText) : {}; } catch (e) { throw new Error('Server returned an invalid response. Check backend logs.'); }
         if (!res.ok) throw new Error(data.message ?? 'SOAP generation failed.');
 
         const soap = data.soap ?? {};
