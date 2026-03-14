@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
-// Resolved Conflict: Merged imports from both branches
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\Api\ConsultationController;
 use App\Http\Controllers\Api\PatientController;
@@ -117,6 +115,7 @@ Route::get('/consultations/new', function () use ($patients) {
 })->name('consultations.create');
 
 Route::post('/consultations', function () {
+    // Resolved conflict: Kept the descriptive comments and logic
     $controller = new ConsultationController();
     $controller->store(request());
     return redirect()->route('consultations.index')->with('success', 'Consultation saved successfully.');
