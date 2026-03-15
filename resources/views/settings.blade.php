@@ -50,7 +50,11 @@
                 <span class="font-bold text-sm tracking-tight">Data & Storage</span>
             </button>
             <div class="pt-4 mt-4 border-t border-slate-100">
+<<<<<<< Updated upstream
                 <button class="flex items-center gap-3 w-full p-4 rounded-2xl text-rose-600 hover:bg-rose-50 transition-all font-bold text-sm">
+=======
+                <button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 transition-all font-bold text-md">
+>>>>>>> Stashed changes
                     <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                     </svg>

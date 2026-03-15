@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+<<<<<<< Updated upstream
+=======
+use App\Models\Patient;
+>>>>>>> Stashed changes
 use Illuminate\Http\Request;
 
 class PatientController extends Controller
@@ -14,6 +18,7 @@ class PatientController extends Controller
      */
     public function index()
     {
+<<<<<<< Updated upstream
         // Mock data for patients
         $patients = [
             [
@@ -99,6 +104,9 @@ class PatientController extends Controller
         ];
 
         return response()->json($patients);
+=======
+        return response()->json(Patient::latest()->get());
+>>>>>>> Stashed changes
     }
 
     /**
@@ -113,6 +121,7 @@ class PatientController extends Controller
             'name' => 'required|string',
             'dob' => 'required|date',
             'gender' => 'required|string',
+<<<<<<< Updated upstream
             'contact' => 'required|string',
             'allergies' => 'nullable|string',
             'height' => 'nullable|string',
@@ -140,6 +149,25 @@ class PatientController extends Controller
             'last_visit' => now()->format('Y-m-d'),
             'next_appointment' => now()->addMonths(1)->format('Y-m-d')
         ];
+=======
+            'contact' => 'nullable|string',
+            'phonenumber' => 'nullable|string',
+            'allergies' => 'nullable|string',
+            'ic_number' => 'nullable|string|unique:patients,ic_number',
+            'patient_id' => 'nullable|string|unique:patients,patient_id',
+        ]);
+
+        if (!isset($validated['phonenumber']) && isset($validated['contact'])) {
+            $validated['phonenumber'] = $validated['contact'];
+        }
+
+        unset($validated['contact']);
+
+        $validated['ic_number'] = $validated['ic_number'] ?? ('AUTO-' . now()->format('ymdHis') . '-' . random_int(100, 999));
+        $validated['patient_id'] = $validated['patient_id'] ?? ('#PX-' . str_pad((Patient::max('id') ?? 0) + 1, 4, '0', STR_PAD_LEFT));
+
+        $patient = Patient::create($validated);
+>>>>>>> Stashed changes
 
         return response()->json($patient, 201);
     }
@@ -152,6 +180,7 @@ class PatientController extends Controller
      */
     public function show($id)
     {
+<<<<<<< Updated upstream
         // Mock data for specific patients
         $patients = [
             1022 => [
@@ -246,10 +275,58 @@ class PatientController extends Controller
             'next_appointment' => now()->addMonths(1)->format('Y-m-d')
         ];
 
+=======
+        $patient = Patient::find($id);
+
+        if (!$patient) {
+            return response()->json(['message' => 'Patient not found'], 404);
+        }
+
+>>>>>>> Stashed changes
         return response()->json($patient);
     }
 
     /**
+<<<<<<< Updated upstream
+=======
+     * Update the specified resource in storage.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function update(Request $request, $id)
+    {
+        $patient = Patient::find($id);
+
+        if (!$patient) {
+            return response()->json(['message' => 'Patient not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'name' => 'nullable|string',
+            'dob' => 'nullable|date',
+            'gender' => 'nullable|string',
+            'contact' => 'nullable|string',
+            'phonenumber' => 'nullable|string',
+            'allergies' => 'nullable|string',
+            'ic_number' => 'nullable|string|unique:patients,ic_number,' . $patient->id,
+            'patient_id' => 'nullable|string|unique:patients,patient_id,' . $patient->id,
+        ]);
+
+        if (!isset($validated['phonenumber']) && isset($validated['contact'])) {
+            $validated['phonenumber'] = $validated['contact'];
+        }
+
+        unset($validated['contact']);
+
+        $patient->update($validated);
+
+        return response()->json($patient);
+    }
+
+    /**
+>>>>>>> Stashed changes
      * Remove the specified resource from storage.
      *
      * @param  int  $id
@@ -257,6 +334,17 @@ class PatientController extends Controller
      */
     public function destroy($id)
     {
+<<<<<<< Updated upstream
+=======
+        $patient = Patient::find($id);
+
+        if (!$patient) {
+            return response()->json(['message' => 'Patient not found'], 404);
+        }
+
+        $patient->delete();
+
+>>>>>>> Stashed changes
         return response()->json(['message' => 'Patient deleted successfully']);
     }
 }

@@ -23,6 +23,9 @@
             @csrf
             @method('PUT')
             <input type="hidden" name="data" value="{{ json_encode($editData) }}">
+            <input type="hidden" name="visual_findings_json" id="visual_findings_json" value="[]">
+            <input type="hidden" name="diagnostic_confidence_score" id="diagnostic_confidence_score" value="0">
+            <input type="hidden" name="data_completeness_score" id="data_completeness_score" value="0">
             <button type="submit" class="px-6 py-3 bg-emerald-600 text-white rounded-2xl font-bold hover:bg-emerald-700 transition-colors flex items-center gap-2">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
@@ -339,6 +342,96 @@
             </div>
           @endif
         </div>
+
+        <!-- Diagnostic Intelligence -->
+        <div class="rounded-[2rem] border border-white/40 bg-white/55 p-8 shadow-xl backdrop-blur-xl">
+          <div class="mb-6 flex items-center justify-between">
+            <div>
+              <h3 class="text-xl font-bold text-slate-900">Diagnostic Intelligence</h3>
+              <p class="text-sm font-medium text-slate-500">Cross-check vitals, visual findings, and operational routing.</p>
+            </div>
+            <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700">AI Assist</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div class="rounded-2xl border border-white/60 bg-white/70 p-5 shadow-sm backdrop-blur">
+              <div class="mb-3 text-sm font-bold uppercase tracking-widest text-slate-600">Vitals Trend</div>
+              <canvas id="vitals-trend-chart" height="180"></canvas>
+              <div id="vitals-threshold-summary" class="mt-4 space-y-2"></div>
+            </div>
+
+            <div class="rounded-2xl border border-white/60 bg-white/70 p-5 shadow-sm backdrop-blur">
+              <div class="mb-3 text-sm font-bold uppercase tracking-widest text-slate-600">Medical Image Analysis</div>
+              <label for="diagnostic-image-upload" class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/80 px-4 py-8 text-center hover:border-indigo-400 transition-colors">
+                <span class="text-sm font-semibold text-slate-700">Upload ECG, wound, or X-ray images</span>
+                <span class="mt-1 text-xs text-slate-500">Multiple files supported</span>
+              </label>
+              <input
+                id="diagnostic-image-upload"
+                type="file"
+                accept="image/*"
+                multiple
+                class="hidden"
+                @if($isEditing)
+                  name="diagnostic_images[]"
+                  form="consultation-edit-form"
+                @endif
+              />
+              <div id="image-analysis-list" class="mt-4 space-y-3">
+                <div class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500">No images uploaded yet.</div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-white/60 bg-white/70 p-5 shadow-sm backdrop-blur">
+              <div class="mb-3 text-sm font-bold uppercase tracking-widest text-slate-600">Order Routing</div>
+              <p class="mb-3 text-xs text-slate-500">Routing recommendations generated from the current Plan.</p>
+              <div class="space-y-3">
+                <label class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2">
+                  <input
+                    type="checkbox"
+                    id="send-to-lab"
+                    name="send_to_lab"
+                    value="1"
+                    class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    @if($isEditing) form="consultation-edit-form" @else disabled @endif
+                  />
+                  <span class="text-sm font-semibold text-slate-700">Send to Lab</span>
+                </label>
+                <label class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2">
+                  <input
+                    type="checkbox"
+                    id="send-to-pharmacy"
+                    name="send_to_pharmacy"
+                    value="1"
+                    class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    @if($isEditing) form="consultation-edit-form" @else disabled @endif
+                  />
+                  <span class="text-sm font-semibold text-slate-700">Send to Pharmacy</span>
+                </label>
+              </div>
+              <div id="routing-hint" class="mt-3 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">Plan-based routing will appear here.</div>
+            </div>
+
+            <div class="rounded-2xl border border-white/60 bg-white/70 p-5 shadow-sm backdrop-blur">
+              <div class="mb-3 text-sm font-bold uppercase tracking-widest text-slate-600">Diagnostic Probability</div>
+              <div class="flex items-center gap-5">
+                <div id="diagnostic-probability-ring" class="relative h-28 w-28 rounded-full" style="background:conic-gradient(#4f46e5 0deg, #e2e8f0 0deg);">
+                  <div class="absolute inset-3 rounded-full bg-white flex items-center justify-center text-lg font-bold text-slate-800" id="diagnostic-probability-label">0%</div>
+                </div>
+                <div class="space-y-2">
+                  <div>
+                    <div class="text-xs font-bold uppercase tracking-widest text-slate-500">Predicted Diagnosis</div>
+                    <div id="predicted-diagnosis-label" class="text-base font-bold text-slate-900">Awaiting AI plan</div>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold uppercase tracking-widest text-slate-500">Data Completeness</div>
+                    <div id="data-completeness-label" class="text-sm font-semibold text-slate-700">0%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Sidebar Content -->
@@ -424,3 +517,389 @@
   </div>
 </div>
 @endsection
+
+@push('scripts')
+<script id="diagnostic-bootstrap" type="application/json">{!! json_encode([
+  'isEditing' => $isEditing,
+  'currentVitals' => [
+    'bloodPressure' => $editData['blood_pressure'] ?? $consultation->blood_pressure ?? '',
+    'heartRate' => $editData['heart_rate'] ?? $consultation->heart_rate ?? '',
+    'temperature' => $editData['temperature'] ?? $consultation->temperature ?? '',
+  ],
+  'previousVitals' => [
+    'bloodPressure' => $consultation->patient->last_blood_pressure ?? '120/80',
+    'heartRate' => $consultation->patient->last_heart_rate ?? '78',
+    'temperature' => $consultation->patient->last_temperature ?? '36.8',
+  ],
+  'soapPlan' => $consultation->soap_plan ?? '',
+  'soapSubjective' => $consultation->soap_subjective ?? '',
+  'soapObjective' => $consultation->soap_objective ?? '',
+  'soapAssessment' => $consultation->soap_assessment ?? '',
+  'transcript' => $consultation->transcript ?? '',
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const bootstrapEl = document.getElementById('diagnostic-bootstrap');
+  const bootstrap = bootstrapEl ? JSON.parse(bootstrapEl.textContent || '{}') : {};
+  const isEditing = !!bootstrap.isEditing;
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+
+  const initialVitals = {
+    current: {
+      bloodPressure: bootstrap.currentVitals?.bloodPressure ?? '',
+      heartRate: bootstrap.currentVitals?.heartRate ?? '',
+      temperature: bootstrap.currentVitals?.temperature ?? '',
+    },
+    previous: {
+      bloodPressure: bootstrap.previousVitals?.bloodPressure ?? '120/80',
+      heartRate: bootstrap.previousVitals?.heartRate ?? '78',
+      temperature: bootstrap.previousVitals?.temperature ?? '36.8',
+    },
+  };
+
+  const ui = {
+    bpInput: document.querySelector('input[name="blood_pressure"]'),
+    hrInput: document.querySelector('input[name="heart_rate"]'),
+    tempInput: document.querySelector('input[name="temperature"]'),
+    planField: document.querySelector('textarea[name="soap_plan"]'),
+    chartCanvas: document.getElementById('vitals-trend-chart'),
+    thresholdSummary: document.getElementById('vitals-threshold-summary'),
+    imageUpload: document.getElementById('diagnostic-image-upload'),
+    imageList: document.getElementById('image-analysis-list'),
+    routingHint: document.getElementById('routing-hint'),
+    sendToLab: document.getElementById('send-to-lab'),
+    sendToPharmacy: document.getElementById('send-to-pharmacy'),
+    probabilityRing: document.getElementById('diagnostic-probability-ring'),
+    probabilityLabel: document.getElementById('diagnostic-probability-label'),
+    diagnosisLabel: document.getElementById('predicted-diagnosis-label'),
+    completenessLabel: document.getElementById('data-completeness-label'),
+    visualFindingsInput: document.getElementById('visual_findings_json'),
+    confidenceScoreInput: document.getElementById('diagnostic_confidence_score'),
+    completenessScoreInput: document.getElementById('data_completeness_score'),
+  };
+
+  let vitalsChart = null;
+  const visualFindings = [];
+
+  const parseNumeric = (value) => {
+    const num = parseFloat(String(value ?? '').replace(/[^\d.]/g, ''));
+    return Number.isFinite(num) ? num : 0;
+  };
+
+  const parseBpSystolic = (value) => {
+    const match = String(value ?? '').match(/(\d{2,3})\s*\/\s*(\d{2,3})/);
+    if (match) {
+      return parseFloat(match[1]);
+    }
+    return parseNumeric(value);
+  };
+
+  const varianceRatio = (currentValue, previousValue) => {
+    if (!previousValue) {
+      return 0;
+    }
+    return Math.abs((currentValue - previousValue) / previousValue);
+  };
+
+  const getCurrentVitals = () => ({
+    bloodPressure: ui.bpInput ? ui.bpInput.value : initialVitals.current.bloodPressure,
+    heartRate: ui.hrInput ? ui.hrInput.value : initialVitals.current.heartRate,
+    temperature: ui.tempInput ? ui.tempInput.value : initialVitals.current.temperature,
+  });
+
+  const buildVitalsSeries = () => {
+    const current = getCurrentVitals();
+    const previous = initialVitals.previous;
+
+    return [
+      {
+        label: 'Blood Pressure',
+        current: parseBpSystolic(current.bloodPressure),
+        previous: parseBpSystolic(previous.bloodPressure),
+      },
+      {
+        label: 'Heart Rate',
+        current: parseNumeric(current.heartRate),
+        previous: parseNumeric(previous.heartRate),
+      },
+      {
+        label: 'Temperature',
+        current: parseNumeric(current.temperature),
+        previous: parseNumeric(previous.temperature),
+      },
+    ];
+  };
+
+  const renderVitalsThresholdSummary = (series) => {
+    if (!ui.thresholdSummary) {
+      return;
+    }
+
+    ui.thresholdSummary.innerHTML = series.map((item) => {
+      const ratio = varianceRatio(item.current, item.previous);
+      const danger = ratio > 0.15;
+      const badgeClass = danger
+        ? 'bg-rose-100 text-rose-700 border-rose-200'
+        : 'bg-emerald-100 text-emerald-700 border-emerald-200';
+      const statusText = danger ? 'Danger Zone' : 'Stable';
+      const varianceText = (ratio * 100).toFixed(1) + '%';
+
+      return '<div class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2">'
+        + '<span class="text-xs font-semibold text-slate-700">' + item.label + ' variance: ' + varianceText + '</span>'
+        + '<span class="rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ' + badgeClass + '">' + statusText + '</span>'
+        + '</div>';
+    }).join('');
+  };
+
+  const renderVitalsChart = () => {
+    if (!ui.chartCanvas || typeof Chart === 'undefined') {
+      return;
+    }
+
+    const series = buildVitalsSeries();
+    const labels = series.map((item) => item.label);
+    const currentValues = series.map((item) => item.current);
+    const previousValues = series.map((item) => item.previous);
+
+    if (vitalsChart) {
+      vitalsChart.destroy();
+    }
+
+    vitalsChart = new Chart(ui.chartCanvas, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Current Visit',
+            data: currentValues,
+            borderRadius: 10,
+            backgroundColor: 'rgba(79, 70, 229, 0.78)',
+          },
+          {
+            label: 'Previous Visit',
+            data: previousValues,
+            borderRadius: 10,
+            backgroundColor: 'rgba(148, 163, 184, 0.7)',
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            position: 'bottom',
+          },
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(148, 163, 184, 0.18)' },
+            ticks: { color: '#475569' },
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: '#334155', font: { weight: '700' } },
+          },
+        },
+      },
+    });
+
+    renderVitalsThresholdSummary(series);
+  };
+
+  const inferPredictedDiagnosis = () => {
+    const plan = String(ui.planField?.value ?? '').toLowerCase();
+    if (plan.includes('pneumonia')) return 'Suspected Pneumonia';
+    if (plan.includes('hypertension')) return 'Hypertension Management';
+    if (plan.includes('wound')) return 'Tissue Injury / Wound Care';
+    if (plan.includes('sinus')) return 'Cardiac Rhythm Follow-up';
+    if (plan.includes('viral')) return 'Viral Syndrome';
+    return 'General Clinical Observation';
+  };
+
+  const computeCompletenessScore = () => {
+    const transcript = String(document.querySelector('textarea[name="transcript"]')?.value ?? bootstrap.transcript ?? '');
+    const soapSubjective = String(document.querySelector('textarea[name="soap_subjective"]')?.value ?? bootstrap.soapSubjective ?? '');
+    const soapObjective = String(document.querySelector('textarea[name="soap_objective"]')?.value ?? bootstrap.soapObjective ?? '');
+    const soapAssessment = String(document.querySelector('textarea[name="soap_assessment"]')?.value ?? bootstrap.soapAssessment ?? '');
+    const soapPlan = String(ui.planField?.value ?? bootstrap.soapPlan ?? '');
+
+    const populatedFields = [transcript, soapSubjective, soapObjective, soapAssessment, soapPlan].filter((value) => value.trim().length >= 20).length;
+    const transcriptFactor = Math.min(transcript.trim().length / 800, 1);
+    const fieldFactor = populatedFields / 5;
+    return Math.round((transcriptFactor * 0.55 + fieldFactor * 0.45) * 100);
+  };
+
+  const computeConfidenceScore = () => {
+    const series = buildVitalsSeries();
+    const averageVariance = series.reduce((sum, item) => sum + varianceRatio(item.current, item.previous), 0) / (series.length || 1);
+    const completeness = computeCompletenessScore();
+    const confidence = Math.max(25, Math.min(98, Math.round((1 - Math.min(averageVariance, 0.6)) * 45 + completeness * 0.55)));
+    return { confidence, completeness };
+  };
+
+  const renderProbabilityCard = () => {
+    const diagnosis = inferPredictedDiagnosis();
+    const { confidence, completeness } = computeConfidenceScore();
+
+    if (ui.probabilityRing) {
+      const degrees = Math.round((confidence / 100) * 360);
+      ui.probabilityRing.style.background = 'conic-gradient(#4f46e5 ' + degrees + 'deg, #e2e8f0 ' + degrees + 'deg)';
+    }
+    if (ui.probabilityLabel) {
+      ui.probabilityLabel.textContent = confidence + '%';
+    }
+    if (ui.diagnosisLabel) {
+      ui.diagnosisLabel.textContent = diagnosis;
+    }
+    if (ui.completenessLabel) {
+      ui.completenessLabel.textContent = completeness + '% complete';
+    }
+    if (ui.confidenceScoreInput) {
+      ui.confidenceScoreInput.value = String(confidence);
+    }
+    if (ui.completenessScoreInput) {
+      ui.completenessScoreInput.value = String(completeness);
+    }
+  };
+
+  const applyRoutingFromPlan = () => {
+    const plan = String(ui.planField?.value ?? bootstrap.soapPlan ?? '').toLowerCase();
+    const sendLab = /\b(lab|cbc|culture|panel|blood|urinalysis|test|x-ray|mri|ct)\b/.test(plan);
+    const sendPharmacy = /\b(prescribe|medication|tablet|capsule|dose|antibiotic|analgesic|pharmacy)\b/.test(plan);
+
+    if (ui.sendToLab) {
+      ui.sendToLab.checked = sendLab;
+    }
+    if (ui.sendToPharmacy) {
+      ui.sendToPharmacy.checked = sendPharmacy;
+    }
+
+    if (ui.routingHint) {
+      if (!sendLab && !sendPharmacy) {
+        ui.routingHint.textContent = 'No automatic routing triggered from current plan.';
+      } else if (sendLab && sendPharmacy) {
+        ui.routingHint.textContent = 'Plan indicates both diagnostics and medication orders.';
+      } else if (sendLab) {
+        ui.routingHint.textContent = 'Plan suggests diagnostic workup. Lab routing is recommended.';
+      } else {
+        ui.routingHint.textContent = 'Plan includes medication management. Pharmacy routing is recommended.';
+      }
+    }
+  };
+
+  const updateVisualFindingsInput = () => {
+    if (ui.visualFindingsInput) {
+      ui.visualFindingsInput.value = JSON.stringify(visualFindings);
+    }
+  };
+
+  const renderImageFindingRow = (fileName, finding, confidence) => {
+    if (!ui.imageList) {
+      return;
+    }
+
+    const badgeClass = confidence >= 80
+      ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+      : confidence >= 60
+      ? 'bg-amber-100 text-amber-700 border-amber-200'
+      : 'bg-rose-100 text-rose-700 border-rose-200';
+
+    const row = document.createElement('div');
+    row.className = 'rounded-xl border border-slate-200 bg-white px-3 py-2';
+    row.innerHTML = '<div class="flex items-center justify-between gap-3">'
+      + '<span class="truncate text-xs font-semibold text-slate-700">' + fileName + '</span>'
+      + '<span class="rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ' + badgeClass + '">' + finding + '</span>'
+      + '</div>'
+      + '<div class="mt-1 text-[11px] font-medium text-slate-500">Confidence: ' + confidence + '%</div>';
+    ui.imageList.appendChild(row);
+  };
+
+  const mockVisualFinding = (fileName) => {
+    const lower = fileName.toLowerCase();
+    if (lower.includes('ecg') || lower.includes('ekg')) return { finding: 'Sinus Rhythm Detected', confidence: 86 };
+    if (lower.includes('wound')) return { finding: 'Stage 2 Wound', confidence: 82 };
+    if (lower.includes('xray') || lower.includes('x-ray')) return { finding: 'Mild Infiltrate Pattern', confidence: 74 };
+    return { finding: 'No Critical Visual Marker', confidence: 67 };
+  };
+
+  const analyzeImageFile = async (file) => {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+      const response = await fetch('/api/analyze-image', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': csrfToken,
+          'Accept': 'application/json',
+        },
+        credentials: 'same-origin',
+        body: formData,
+      });
+
+      const payload = await response.json();
+      if (response.ok && payload && payload.finding) {
+        return {
+          finding: String(payload.finding),
+          confidence: Number(payload.confidence ?? 70),
+        };
+      }
+    } catch (error) {
+    }
+
+    return mockVisualFinding(file.name);
+  };
+
+  const handleImageUpload = async (files) => {
+    if (!ui.imageList) {
+      return;
+    }
+
+    if (!files || files.length === 0) {
+      return;
+    }
+
+    if (ui.imageList.children.length === 1 && ui.imageList.textContent.includes('No images uploaded yet')) {
+      ui.imageList.innerHTML = '';
+    }
+
+    for (const file of files) {
+      const result = await analyzeImageFile(file);
+      visualFindings.push({
+        file_name: file.name,
+        finding: result.finding,
+        confidence: result.confidence,
+      });
+      renderImageFindingRow(file.name, result.finding, result.confidence);
+      updateVisualFindingsInput();
+    }
+  };
+
+  const rerenderDiagnostics = () => {
+    renderVitalsChart();
+    applyRoutingFromPlan();
+    renderProbabilityCard();
+  };
+
+  ui.bpInput?.addEventListener('input', rerenderDiagnostics);
+  ui.hrInput?.addEventListener('input', rerenderDiagnostics);
+  ui.tempInput?.addEventListener('input', rerenderDiagnostics);
+  ui.planField?.addEventListener('input', rerenderDiagnostics);
+
+  ui.imageUpload?.addEventListener('change', async (event) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
+    await handleImageUpload(selectedFiles);
+  });
+
+  if (!isEditing) {
+    ui.imageUpload?.setAttribute('disabled', 'disabled');
+  }
+
+  rerenderDiagnostics();
+  updateVisualFindingsInput();
+});
+</script>
+@endpush

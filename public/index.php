@@ -1,5 +1,6 @@
 <?php
 
+<<<<<<< Updated upstream
 // Check if this is an API request
 $request_uri = $_SERVER['REQUEST_URI'];
 $method = $_SERVER['REQUEST_METHOD'];
@@ -149,6 +150,8 @@ if (strpos($request_uri, '/api/') === 0) {
     exit;
 }
 
+=======
+>>>>>>> Stashed changes
 // If not an API request, continue with normal Laravel bootstrap
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;

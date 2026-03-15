@@ -22,6 +22,12 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 Route::post('/chat', [ChatController::class, 'conversation']);
+<<<<<<< Updated upstream
+=======
+Route::post('/generate-soap', [ChatController::class, 'generateSoap']);
+Route::post('/transcribe-audio', [ChatController::class, 'transcribeAudio']);
+Route::post('/clinical-support', [ChatController::class, 'analyzeSymptoms']);
+>>>>>>> Stashed changes
 
 // React App API Routes
 Route::apiResource('consultations', ConsultationController::class);
